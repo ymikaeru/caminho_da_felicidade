@@ -321,3 +321,29 @@
   background: var(--accent);
   transition: width 0.3s ease;
 }
+
+/* ── Largura da coluna no notebook/desktop (>1024px) ──────────────────────
+   1) A coluna de texto é medida na fonte do leitor: --reader-measure
+      larguras da fonte (46 → ~970px na fonte padrão de 21px; antes eram
+      862px fixos). Quando o leitor aumenta a fonte, a coluna cresce junto,
+      em vez de as linhas encurtarem com sobra cinza dos lados (comum no
+      MacBook, onde tudo renderiza fisicamente menor).
+   2) O respiro lateral do painel é fluido: 80px em telas grandes, ~48-56px
+      em notebook.
+   3) O painel nunca passa de 100vw - 80px (40px de cada lado).
+   O sumário lateral (>=1280px) pode abrir por cima do começo das linhas:
+   é um painel que se abre e fecha, e a coluna larga vale mais que a folga.
+   Fica de fora o modo comparação (.comparison-active, 1400px próprios). */
+@media (min-width: 1025px) {
+  .reader-body #readerContainer:not(.comparison-active) {
+    --reader-measure: 46;
+    --pane-pad-x: clamp(48px, calc(7vw - 48px), 80px);
+    width: min(
+      calc(var(--reader-font-size) * var(--reader-measure) + 2 * var(--pane-pad-x)),
+      calc(100vw - 80px)
+    );
+    max-width: none;
+    padding-left: var(--pane-pad-x);
+    padding-right: var(--pane-pad-x);
+  }
+}

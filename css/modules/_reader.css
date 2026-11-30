@@ -323,43 +323,27 @@
 }
 
 /* ── Largura da coluna no notebook/desktop (>1024px) ──────────────────────
-   1) A coluna é medida na fonte do leitor (41em ≈ 860px a 21px — a mesma
-      largura de antes), então quando o leitor aumenta a fonte a coluna
-      cresce junto e as linhas mantêm ~90 caracteres, em vez de ficarem
-      curtas com sobra cinza dos lados (comum no MacBook, onde tudo
-      renderiza fisicamente menor e a fonte costuma ser aumentada).
+   1) A coluna de texto é medida na fonte do leitor: --reader-measure
+      larguras da fonte (46 → ~970px na fonte padrão de 21px; antes eram
+      862px fixos). Quando o leitor aumenta a fonte, a coluna cresce junto,
+      em vez de as linhas encurtarem com sobra cinza dos lados (comum no
+      MacBook, onde tudo renderiza fisicamente menor).
    2) O respiro lateral do painel é fluido: 80px em telas grandes, ~48-56px
       em notebook.
-   3) Com o sumário lateral visível (>=1280px), o painel nunca fica por
-      baixo dele: se a posição centralizada encostaria no sumário, o painel
-      desliza só o necessário pra direita (e encolhe se faltar espaço).
-      Entre 1280 e ~1600px (MacBook Air) o sumário cobria parte do texto.
+   3) O painel nunca passa de 100vw - 80px (40px de cada lado).
+   O sumário lateral (>=1280px) pode abrir por cima do começo das linhas:
+   é um painel que se abre e fecha, e a coluna larga vale mais que a folga.
    Fica de fora o modo comparação (.comparison-active, 1400px próprios). */
 @media (min-width: 1025px) {
-  .reader-body {
-    --pane-pad-x: clamp(48px, calc(7vw - 48px), 80px);
-    /* reserva à esquerda ocupada pelo sumário; 0 quando não há sumário */
-    --toc-reserve: 0px;
-    --pane-side-gap: 80px;
-  }
-
   .reader-body #readerContainer:not(.comparison-active) {
-    --pane-w: min(
-      calc(var(--reader-font-size) * 41 + 2 * var(--pane-pad-x)),
-      calc(100vw - var(--toc-reserve) - var(--pane-side-gap))
+    --reader-measure: 46;
+    --pane-pad-x: clamp(48px, calc(7vw - 48px), 80px);
+    width: min(
+      calc(var(--reader-font-size) * var(--reader-measure) + 2 * var(--pane-pad-x)),
+      calc(100vw - 80px)
     );
-    width: var(--pane-w);
     max-width: none;
     padding-left: var(--pane-pad-x);
     padding-right: var(--pane-pad-x);
-    left: max(0px, calc(var(--toc-reserve) - (100vw - var(--pane-w)) / 2));
-  }
-}
-
-@media (min-width: 1280px) {
-  /* borda direita do sumário (left + width em _publication-toc.css) + 24px */
-  html:not(.toc-collapsed) .reader-body:has(#publicationToc:not([hidden])) {
-    --toc-reserve: calc(clamp(16px, 2vw, 40px) + 16px + 240px + 24px);
-    --pane-side-gap: 32px;
   }
 }

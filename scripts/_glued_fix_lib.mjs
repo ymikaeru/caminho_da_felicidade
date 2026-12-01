@@ -27,9 +27,14 @@ export function makeEngine(readerContentSrc, { withMarked = true } = {}) {
         vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'marked.min.js'), 'utf8'), ectx, { filename: 'marked.min.js' });
     }
     vm.runInContext(readerContentSrc, ectx, { filename: 'reader-content.js' });
+    // Guarda de cabeçalho (reader-content.js). Motores de refs antigas não têm
+    // a função → false = comportamento antigo (o harness A/B compara certo).
+    const _turnGuard = vm.runInContext(
+        'typeof _headerSwallowsSpeakerTurn === "function" ? _headerSwallowsSpeakerTurn : null', ectx);
     return {
         normalize: (s) => vm.runInContext('_normalizeContent', ectx)(s),
         stripHeader: (s) => vm.runInContext('_stripHeader', ectx)(s),
+        headerSwallowsSpeakerTurn: (s) => (_turnGuard ? _turnGuard(s) : false),
     };
 }
 
@@ -106,7 +111,8 @@ export function mergeContinuations(topics) {
 
 // ---------- transform por tópico (porte verbatim de reader-render.js l.378-471) ----------
 // `normalize` opcional: injeta outro motor (harness A/B); default = worktree.
-export function topicInnerHtml(topicData, lang, normalize = _normalizeContent) {
+// `turnGuard` idem: guarda de cabeçalho do MESMO motor (A/B consistente).
+export function topicInnerHtml(topicData, lang, normalize = _normalizeContent, turnGuard = _defaultEngine.headerSwallowsSpeakerTurn) {
     const isPt = lang !== 'ja';
     if (topicData._mergedAway) return ''; // âncora vazia (l.372)
     let rawContent = isPt ? (topicData.content_ptbr || topicData.content_pt || topicData.content || '') : (topicData.content || '');
@@ -126,7 +132,7 @@ export function topicInnerHtml(topicData, lang, normalize = _normalizeContent) {
         const _closeF = (preText.match(/<\/font>/gi) || []).length;
         const _insideTag = _openB > _closeB || _openF > _closeF;
 
-        if (!_insideTag && pureTitle.length > 3 && pureTitle.length < 250 && !pureTitle.includes('。') && !pureTitle.includes('. ')) {
+        if (!_insideTag && pureTitle.length > 3 && pureTitle.length < 250 && !pureTitle.includes('。') && !pureTitle.includes('. ') && !turnGuard(preText)) {
             pureTitle = _formatQuotedTitle(pureTitle);
             const pt0 = pureTitle.replace(/^\*\*|\*\*$/g, '');
             const dateDisp = isPt ? _formatShowaDatePt(dateText) : dateText;

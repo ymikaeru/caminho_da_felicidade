@@ -86,6 +86,9 @@ test('_stripHeader: align-engine e reader-content são FUNCIONALMENTE idênticos
         'texto puro sem header nenhum',
         '（昭和24年6月28日）só data no início',
         '<b>Um título. Com ponto e espaço</b> (1950) não deve strippar pelo 1º ramo',
+        '<b><font size="+2">Título sem data</font></b><br/>\n<b><font color="#990000"><br data-soft="1">Pergunta do Fiel</font></b><br/>\n"Fiel (T.H., 34 anos). Corpo."',
+        '**Título md**\n\n**Pergunta do fiel**\n\n"Fiel (K.U., 37 anos) corpo."',
+        '<b>明主様御垂示　「題」</b> <br/><b>信者の質問</b><br/>「信徒(TH子、34歳)です」',
     ];
     for (const raw of battery) {
         assert.equal(AlignEngine._stripHeader(raw), rcStrip(raw),
@@ -109,7 +112,9 @@ test('arquivos com cópias de normalização não mudaram sem re-bênção do re
     assert.ok(fs.existsSync(regPath), 'tests/sync.hashes.json não existe — rode: node tests/update_sync_registry.mjs');
     const reg = JSON.parse(fs.readFileSync(regPath, 'utf8'));
     for (const [rel, expected] of Object.entries(reg.files)) {
-        const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel))).digest('hex');
+        // CRLF→LF antes do hash: .gitattributes (eol=crlf) faz o checkout variar o fim
+        // de linha por máquina — sem isto o registro falhava sem mudança real de código.
+        const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
         assert.equal(actual, expected,
             `${rel} mudou desde a última bênção.\n` +
             `  Este arquivo carrega cópias da lógica de normalização (ver cabeçalho de tests/sync.test.mjs).\n` +

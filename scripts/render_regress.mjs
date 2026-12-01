@@ -200,8 +200,8 @@ for (const f of files) {
                 for (const lang of ['pt', 'ja']) {
                     let a, b;
                     try {
-                        a = topicInnerHtml(mergedOld[i], lang, engOld.normalize);
-                        b = topicInnerHtml(mergedNew[i], lang, engNew.normalize);
+                        a = topicInnerHtml(mergedOld[i], lang, engOld.normalize, engOld.headerSwallowsSpeakerTurn);
+                        b = topicInnerHtml(mergedNew[i], lang, engNew.normalize, engNew.headerSwallowsSpeakerTurn);
                     } catch { continue; }
                     const tier = tierOf(a, b);
                     const st = stats.topic;

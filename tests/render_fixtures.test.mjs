@@ -229,3 +229,31 @@ test('_stripHeader: remove título+data do início; corpo fica', () => {
     const out = eng.stripHeader('<b>Titulo do artigo</b> (1949) <br/><br/>corpo do texto');
     assert.ok(out.startsWith('corpo do texto'));
 });
+
+// Tópico SEM data cujo 1º "(…dígito…)" está DENTRO da pergunta — markup real
+// de mioshiec1/idoRYUUZIN #16. Antes: título + "Pergunta do Fiel" + começo da
+// pergunta viravam um título só e o corpo começava em ". Ela perdeu…".
+const IDO16_PT = '<b><font size="+2">Ensinamento de Meishu-Sama - "Mudança para uma casa sobre um poço"</font></b><br/>\n<b><font color="#990000" size="+1"><br data-soft="1">Pergunta do Fiel</font></b><br/>\n"Trata-se de uma fiel relacionada a mim (T.H., 34 anos). Ela perdeu a casa nos bombardeios da guerra."<br/>\n<b><font color="#0000ff" size="+1">Ensinamento de Meishu-Sama</font></b><br/>\n"Cave um poço raso perto da casa."';
+
+test('header sem data: "(T.H., 34 anos)" da pergunta NÃO vira data do título', () => {
+    const html = topicInnerHtml({ content_ptbr: IDO16_PT, content: '', date: 'Unknown', title_ptbr: 'x' }, 'pt', eng.normalize);
+    const titleB = boldTexts(html)[0];
+    assert.equal(titleB, 'Ensinamento de Meishu-Sama: Mudança para uma casa sobre um poço', 'título limpo, sem a pergunta');
+    assert.ok(!/\(T\.H\., 34 anos\)<br\/><br\/>/.test(html), 'idade não pode virar linha de data do cabeçalho');
+    assert.ok(pStart(html, 'Pergunta do Fiel:'), 'rótulo da pergunta em parágrafo próprio');
+    assert.ok(inSameP(html, 'Trata-se de uma fiel', '(T.H., 34 anos). Ela perdeu'), 'pergunta inteira e na ordem');
+    assert.ok(!pTexts(html).some((t) => t.startsWith('.')), 'nenhum parágrafo começando com "."');
+});
+
+test('_stripHeader sem data: remove só o título, mantém rótulo e pergunta inteira', () => {
+    const out = eng.stripHeader(IDO16_PT);
+    assert.ok(/^<b><font color="#990000"/.test(out), 'corpo começa no rótulo da pergunta');
+    assert.ok(htmlToText(out).includes('Trata-se de uma fiel relacionada a mim (T.H., 34 anos). Ela perdeu'));
+});
+
+test('header COM data na mesma linha continua extraído (rótulo no início é o próprio título)', () => {
+    const raw = '<font size="+2"><b>Ensinamento de Meishu-Sama: "Há Deuses Dragões em Poços Antigos"</b></font> (21 de agosto de 1949)<br/>\n<font color="#990000" size="+1"><b>Pergunta do Fiel</b></font><br/>\n"Ouvi dizer (há 20 anos) que sim."';
+    const html = topicInnerHtml({ content_ptbr: raw, content: '', date: 'Unknown', title_ptbr: 'x' }, 'pt', eng.normalize);
+    assert.ok(html.includes('<br/>(21 de agosto de 1949)<br/><br/>'), 'data do título preservada no cabeçalho');
+    assert.equal(eng.stripHeader(raw).replace(/^\s+/, '').slice(0, 30), '<font color="#990000" size="+1');
+});

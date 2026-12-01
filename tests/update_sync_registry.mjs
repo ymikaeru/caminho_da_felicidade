@@ -16,7 +16,9 @@ const WATCHED = [
 
 const files = {};
 for (const rel of WATCHED) {
-    files[rel] = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel))).digest('hex');
+    // CRLF→LF antes do hash: .gitattributes (eol=crlf) faz o checkout variar o fim
+    // de linha por máquina — sem isto o registro falhava sem mudança real de código.
+    files[rel] = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 }
 const out = { _comment: 'Gerado por tests/update_sync_registry.mjs — NÃO editar à mão. Ver tests/sync.test.mjs.', blessedAt: new Date().toISOString(), files };
 fs.writeFileSync(path.join(ROOT, 'tests', 'sync.hashes.json'), JSON.stringify(out, null, 2) + '\n');

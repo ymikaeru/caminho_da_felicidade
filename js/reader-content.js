@@ -81,6 +81,27 @@ const _SPEAKER_LABEL_AHEAD =
     "(?:<(?:b|i|font[^>]*)>\\s*){0,3}(?:<i>\\s*)?" +
     '(?:' + _JA_SPEAKER_PREFIXES + '|' + _PT_SPEAKER_PREFIXES + ')';
 
+// Guarda do cabeçalho "Título (data)" (usada por _stripHeader e pela extração
+// de cabeçalho em reader-render.js). O 1º "(…dígito…)" só é a DATA do título
+// se vier ANTES de o corpo começar. Em tópico SEM data (ex.: mioshiec1/
+// idoRYUUZIN #16) o 1º parêntese com dígito já está dentro da pergunta —
+// "(T.H., 34 anos)" — e o título + rótulo "Pergunta do Fiel" + começo da
+// pergunta viravam um título só (encavalado), com o corpo começando em
+// ". Ela perdeu…". Sinal de que o corpo começou: um rótulo de fala em LINHA
+// PRÓPRIA (logo após <br> ou \n, com tags/** de abertura opcionais) depois de
+// algum texto visível. Rótulo no INÍCIO ("Ensinamento de Meishu-Sama - …") é
+// o próprio título e não conta.
+// CÓPIA VERBATIM em js/align-engine.js (_stripHeader) — vigiada por tests/sync.test.mjs.
+const _HEADER_TURN_RE = new RegExp(
+    '(?:<br[^>]*>|\\n)\\s*(?:(?:<[^>]+>|\\*\\*)\\s*)*' +
+    '(?:' + _JA_SPEAKER_PREFIXES + '|' + _PT_SPEAKER_PREFIXES + ')', 'gi');
+function _headerSwallowsSpeakerTurn(pre) {
+    for (const m of String(pre || '').matchAll(_HEADER_TURN_RE)) {
+        if (pre.slice(0, m.index).replace(/<[^>]+>|\*\*/g, '').trim()) return true;
+    }
+    return false;
+}
+
 function _normalizeContent(rawContent) {
     const DBLBR = '\x01DBLBR\x01';
     const SGLBR = '\x03SGLBR\x03';
@@ -244,7 +265,7 @@ function _stripHeader(raw) {
     const m = raw.match(/^([\s\S]{0,350}?)\(([^)]*\d+[^)]*)\)/);
     if (m) {
         const pre = m[1].replace(/<[^>]+>/g, '').trim();
-        if (pre.length > 3 && pre.length < 250 && !pre.includes('。') && !pre.includes('. ')) {
+        if (pre.length > 3 && pre.length < 250 && !pre.includes('。') && !pre.includes('. ') && !_headerSwallowsSpeakerTurn(m[1])) {
             return raw.substring(m[0].length).replace(/^([\s\n]*<br\s*\/?>[\s\n]*)+/gi, '');
         }
     }

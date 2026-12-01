@@ -157,6 +157,45 @@ select * from public.reconcile_teachings_topics('mioshiec1');
 -- select * from public.reconcile_teachings_topics('mioshiec4');
 
 
+-- ── 8b) Alternativa controlada: re-sync em LOTES ────────────────────────────
+-- Pausar o cron antes, para ele não disparar tudo de uma vez às 04:00 UTC:
+--   select cron.alter_job(job_id := (select jobid from cron.job where jobname = 'reconcile-teachings-topics'), active := false);
+-- Depois, rodar o bloco abaixo, esperar ~1 min (até as respostas chegarem;
+-- antes disso os mesmos arquivos ainda aparecem como defasados), conferir o
+-- bloco 9 e repetir até o bloco 5 voltar vazio. No fim, reativar o cron:
+--   select cron.alter_job(job_id := (select jobid from cron.job where jobname = 'reconcile-teachings-topics'), active := true);
+with objs as (
+  select o.name, o.updated_at as obj_ts,
+         regexp_replace(o.name, '^(mioshiec[1-9])/.+$', '\1') as v,
+         regexp_replace(o.name, '^mioshiec[1-9]/(.+)\.json$', '\1') as f
+  from storage.objects o
+  where o.bucket_id = 'teachings'
+    and o.name ~ '^mioshiec[1-9]/.+\.json$'
+    and o.name !~ '^mioshiec[1-9]/index\.html\.json$'
+),
+stale as (
+  select o.name, o.obj_ts
+  from objs o
+  left join public.teachings_topics t on t.vol = o.v and t.file = o.f
+  group by o.name, o.obj_ts
+  having date_trunc('milliseconds', o.obj_ts) > coalesce(max(t.source_updated_at), 'epoch'::timestamptz)
+  order by o.obj_ts desc
+  limit 150
+)
+select count(net.http_post(
+  url := 'https://succhmnbajvbpmoqrktq.supabase.co/functions/v1/sync-teaching-topic',
+  body := jsonb_build_object(
+    'type', 'UPDATE', 'schema', 'storage', 'table', 'objects',
+    'record', jsonb_build_object('bucket_id', 'teachings', 'name', name, 'updated_at', obj_ts),
+    'old_record', null),
+  headers := jsonb_build_object(
+    'Content-Type', 'application/json',
+    'Authorization', 'Bearer ' || private._sync_webhook_secret()),
+  timeout_milliseconds := 30000
+)) as disparados
+from stale;
+
+
 -- ── 9) Conferência pós-sync ─────────────────────────────────────────────────
 -- 9a) Respostas: quantas deram 200, e quantas sincronizaram o texto mas
 --     falharam no embedding ("embedded": 0 com "rows" > 0).

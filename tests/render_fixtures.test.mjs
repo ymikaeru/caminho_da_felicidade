@@ -108,6 +108,30 @@ test('rótulo em nota entre parênteses não quebra ("(" não fica órfão)', ()
     assert.ok(inSameP(out, '(Palavras de Meishu-Sama', 'e continuou'), 'nota parentética deve permanecer inline');
 });
 
+// Menção na prosa NÃO é rótulo (bug real: mioshiec1/Smizuko2 #7 — "recebemos a"
+// / "orientação de Meishu-Sama: e esse espírito…" partido em 2 parágrafos, com
+// ':' inventado; editar o dado não resolvia, a quebra voltava a cada render).
+test('menção inline minúscula ("recebemos a orientação de Meishu-Sama e…") não quebra nem ganha ":"', () => {
+    const raw = 'Sua altura também é a de uma criança de cerca de cinco anos. <br data-soft="1"><br data-soft="1">Devido a um fenômeno de encosto espiritual, em maio de 1949, recebemos a orientação de Meishu-Sama e esse espírito se afastou, mas desde então ele tem apresentado diversas anomalias.';
+    for (const e of [eng, engNoMk]) {
+        const out = e.normalize(raw);
+        assert.ok(inSameP(out, 'recebemos a', 'orientação de Meishu-Sama e esse espírito'), 'frase não pode ser cortada ao meio');
+        assert.ok(!vis(out).includes('Meishu-Sama:'), 'menção inline não ganha ":"');
+    }
+});
+
+test('menção com MAIÚSCULA logo após artigo ("Li o Ensinamento…", "as Palavras…") também é inline', () => {
+    const a = eng.normalize('"Li o Ensinamento de Meishu-Sama intitulado \'A Existência do Espírito\' e fiquei comovido."');
+    assert.ok(inSameP(a, 'Li o', 'Ensinamento de Meishu-Sama intitulado'));
+    assert.ok(!vis(a).includes('Meishu-Sama:'));
+    const b = eng.normalize('Deve-se pedir perdão caso não se cumpra fielmente as Palavras de Meishu-Sama, disse ele.');
+    assert.ok(inSameP(b, 'fielmente as', 'Palavras de Meishu-Sama, disse'));
+    // "relação" termina em "o" mas não é artigo — o rótulo colado continua quebrando
+    const c = eng.normalize('A gravidez e a febre não têm relação Pergunta do fiel "Cerca de meio ano após me casar…"');
+    assert.ok(notInSameP(c, 'não têm relação', 'Pergunta do fiel'), 'rótulo após substantivo terminado em -ão deve quebrar');
+    assert.ok(vis(c).includes('Pergunta do fiel:'));
+});
+
 // ============================================================
 // 4) Regra 8 — auto-dois-pontos
 // ============================================================

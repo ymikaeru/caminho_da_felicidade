@@ -1,9 +1,9 @@
 {
   "_comment": "Gerado por tests/update_sync_registry.mjs — NÃO editar à mão. Ver tests/sync.test.mjs.",
-  "blessedAt": "2026-12-01T14:52:16.349Z",
+  "blessedAt": "2026-12-01T15:49:32.475Z",
   "files": {
-    "js/reader-content.js": "44a9009ffb1674dfc41a05e0059ff490a9679d808bb922edc1a913ee66e3cda9",
-    "js/align-engine.js": "a436ae57375be31316302f194257c95707c1ccab92439c690d05fce766ac4ee4",
+    "js/reader-content.js": "76b145f23fc8b4b043da264d848a5fb310feeda9214d3f5164594cec4b95f0a8",
+    "js/align-engine.js": "3d7bbaf3ca9bb609b1e5031a752df759b492a1b21ab870c91e9756b067c403af",
     "js/reader-render.js": "eedc29efb9b91e5034382d73be824f0d9cf3c8af5b12133640a742d30c231a4a",
     "scripts/_glued_fix_lib.mjs": "b93c9038416de3ba3a5aaab75d7fc74e2f2658a95730867791d00ae586753d2c",
     "supabase/functions/_shared/topic_normalize.mjs": "20eb302e9abc80efe6216437a729ea660b8e74808b89f55216ea676d6ab8d679"

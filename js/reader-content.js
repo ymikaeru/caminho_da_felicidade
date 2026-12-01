@@ -58,6 +58,23 @@ const _PT_SPEAKER_ALT = _PT_SPEAKER_FULL.join('|');
 const _R8_LABEL_COLON_RE = new RegExp('(' + _PT_SPEAKER_ALT + ')(?!\\s*[:：])', 'gi');
 const _R9_LABEL_BREAK_RE = new RegExp('([（(]?)(\\*{0,2})(' + _PT_SPEAKER_ALT + ')', 'gi');
 
+// Menção INLINE (prosa) × rótulo de fala. R8/R9 casam o léxico com /i (há
+// variantes "Pergunta do Fiel"/"Pergunta do fiel"), então sem esta guarda
+// toda menção no meio da frase virava rótulo: "recebemos a orientação de
+// Meishu-Sama e esse espírito se afastou" ganhava ':' e uma quebra de
+// parágrafo no meio da frase (mioshiec1/Smizuko2 #7) — e editar o dado não
+// resolvia, a quebra era reinserida a cada render. Idem "Li o Ensinamento de
+// Meishu-Sama intitulado…", "cumpra as Palavras de Meishu-Sama". Rótulo de
+// verdade começa com MAIÚSCULA e não vem logo depois de artigo/preposição.
+// O artigo precisa de fronteira explícita antes (espaço/aspas/parêntese/
+// início) — \b não serve: trata letra acentuada como não-palavra e "relação"
+// terminaria em "o".
+// CÓPIA VERBATIM em js/align-engine.js — vigiada por tests/sync.test.mjs.
+const _INLINE_MENTION_PREV_RE = /(?:^|[\s"'“‘(（*])(?:o|a|os|as|um|uma|uns|umas|do|da|dos|das|no|na|nos|nas|ao|aos|à|às|pelo|pela|pelos|pelas|de|em|com|por|para|seu|sua|seus|suas|este|esta|esse|essa|deste|desta|desse|dessa|neste|nesta|nesse|nessa|nosso|nossa|meu|minha|cujo|cuja)\s+\**$/i;
+function _isInlineSpeakerMention(label, before) {
+    return /^[a-zà-ú]/.test(label) || _INLINE_MENTION_PREV_RE.test(String(before || '').slice(-40));
+}
+
 // PREFIXOS (deliberadamente MAIS AMPLOS que _PT_SPEAKER_FULL: cobrem também
 // Relato/Declaração/Pronunciamento/Artigo etc., que aparecem coloridos no
 // corpus mas não ganham ':' nem quebra automática da R9). O invariante
@@ -148,8 +165,8 @@ function _normalizeContent(rawContent) {
         .replace(/^(\s*(?:<\/b>|<\/strong>|\*\*|<\/font>))(?:\s|&nbsp;)*([（(])/i, '$1' + SGLBR + '$2')
         // 7) After closing bold/font tag, regular text → paragraph break (at start only)
         .replace(/^(\s*(?:<\/b>|<\/strong>|\*\*|<\/font>))(?:\s|&nbsp;)+([^（(\s<])/i, '$1' + DBLBR + '$2')
-        // 8) Auto-colon on speaker labels
-        .replace(_R8_LABEL_COLON_RE, '$1:')
+        // 8) Auto-colon on speaker labels (menção inline na prosa não ganha ':')
+        .replace(_R8_LABEL_COLON_RE, (m, label, off, s) => _isInlineSpeakerMention(label, s.slice(0, off)) ? m : label + ':')
         // 9) Speaker labels → paragraph break before them. EXCETO quando o
         //    rótulo está dentro de uma nota editorial entre parênteses (ex.:
         //    "(Palavras de Meishu-Sama: após advertir sobre um incidente…)"):
@@ -157,8 +174,10 @@ function _normalizeContent(rawContent) {
         //    órfão numa linha sozinha (e o usuário não conseguia juntar editando
         //    o dado — a quebra era reinserida a cada render). Captura um "("
         //    (ASCII ou fullwidth) opcional imediatamente antes; se houver,
-        //    devolve o trecho intacto, sem DBLBR.
-        .replace(_R9_LABEL_BREAK_RE, (m, paren, stars, label) => paren ? m : DBLBR + stars + label)
+        //    devolve o trecho intacto, sem DBLBR. Menção inline na prosa
+        //    (_isInlineSpeakerMention) também não quebra.
+        .replace(_R9_LABEL_BREAK_RE, (m, paren, stars, label, off, s) =>
+            (paren || _isInlineSpeakerMention(label, s.slice(0, off))) ? m : DBLBR + stars + label)
         // 10) Clean up: collapse newlines, normalize spaces
         .replace(/\n/g, ' ')
         .replace(/,\s+/g, ', ')

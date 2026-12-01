@@ -101,10 +101,22 @@
   // Rótulos de fala que o reader-content.js (regra 9) já quebra em parágrafo —
   // por isso Q&A renderizam em turnos SEM <br>. Mantido em sincronia com o leitor.
   const SPEAKER_LABELS = /(Pergunta do? (?:um )?fiel|Explicação do fiel|Orientação de Meishu-Sama|Ensinamento de Meishu-Sama|Resposta de Meishu-Sama|Coment[aá]rio do [Ff]iel|Palavras de Meishu-Sama|Fala do Dr\. Braden|Fala de Meishu-Sama)/gi;
+  // Menção INLINE na prosa ("recebemos a orientação de Meishu-Sama e…") não é
+  // rótulo — a regra 9 do leitor não quebra nela. CÓPIA VERBATIM de
+  // js/reader-content.js — vigiada por tests/sync.test.mjs.
+  const _INLINE_MENTION_PREV_RE = /(?:^|[\s"'“‘(（*])(?:o|a|os|as|um|uma|uns|umas|do|da|dos|das|no|na|nos|nas|ao|aos|à|às|pelo|pela|pelos|pelas|de|em|com|por|para|seu|sua|seus|suas|este|esta|esse|essa|deste|desta|desse|dessa|neste|nesta|nesse|nessa|nosso|nossa|meu|minha|cujo|cuja)\s+\**$/i;
+  function _isInlineSpeakerMention(label, before) {
+    return /^[a-zà-ú]/.test(label) || _INLINE_MENTION_PREV_RE.test(String(before || '').slice(-40));
+  }
   // Quantos parágrafos o leitor REALMENTE mostra hoje (aprox., sem _normalizeContent):
   // 1 + <br> + rótulos de fala (regra 9). É o que estava faltando na detecção.
   function renderedParasProxy(pt) {
-    return 1 + (((pt || '').match(BR_RE) || []).length) + (((pt || '').match(SPEAKER_LABELS) || []).length);
+    const s = pt || '';
+    let labels = 0;
+    for (const m of s.matchAll(SPEAKER_LABELS)) {
+      if (!_isInlineSpeakerMention(m[1], s.slice(0, m.index))) labels++;
+    }
+    return 1 + ((s.match(BR_RE) || []).length) + labels;
   }
   // Paredão = o tradutor pretendeu MUITO mais parágrafos do que renderizam.
   function isWall(pt, threshold = 4) {
@@ -261,6 +273,7 @@
     wallFix,
     isWall,
     renderedParasProxy,
+    _isInlineSpeakerMention,
     readerSegs,
     splitRaw,
     _stripHeader,

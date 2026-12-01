@@ -76,6 +76,25 @@ test('align-engine SPEAKER_LABELS (cópia verbatim) reconhece as mesmas amostras
     }
 });
 
+test('_isInlineSpeakerMention: align-engine e reader-content são FUNCIONALMENTE idênticos', () => {
+    const AlignEngine = require(path.join(ROOT, 'js', 'align-engine.js'));
+    const rcInline = vm.runInContext('_isInlineSpeakerMention', rcCtx);
+    const battery = [
+        ['orientação de Meishu-Sama', 'em maio de 1949, recebemos a '],
+        ['Orientação de Meishu-Sama', '"Como devo proceder?" '],
+        ['Ensinamento de Meishu-Sama', '"Li o '],
+        ['Palavras de Meishu-Sama', 'cumpra fielmente as **'],
+        ['Pergunta do fiel', 'não têm relação '],
+        ['Pergunta do Fiel', '\x01DBLBR\x01'],
+        ['Resposta de Meishu-Sama', ''],
+        ['Fala de Meishu-Sama', '(da '],
+    ];
+    for (const [label, before] of battery) {
+        assert.equal(AlignEngine._isInlineSpeakerMention(label, before), rcInline(label, before),
+            `_isInlineSpeakerMention divergiu para "${before}${label}" — as cópias dessincronizaram`);
+    }
+});
+
 test('_stripHeader: align-engine e reader-content são FUNCIONALMENTE idênticos', () => {
     const AlignEngine = require(path.join(ROOT, 'js', 'align-engine.js'));
     const rcStrip = (s) => vm.runInContext('_stripHeader', rcCtx)(s);

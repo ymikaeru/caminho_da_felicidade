@@ -29,11 +29,28 @@
   // ── Portados VERBATIM do leitor (reader-content.js / reader-render.js) ──
   // Mantidos em sincronia para que node (varredura), browser (admin) e o
   // leitor concordem no MESMO pareamento. Se o leitor mudar, atualizar aqui.
+  // _HEADER_TURN_RE/_headerSwallowsSpeakerTurn: cópia de reader-content.js
+  // (prefixos _PT_/_JA_SPEAKER_PREFIXES inclusos verbatim).
+  const _HEADER_TURN_RE = new RegExp(
+    '(?:<br[^>]*>|\\n)\\s*(?:(?:<[^>]+>|\\*\\*)\\s*)*' +
+    '(?:' +
+    '明主様|信者[のはがを]|記者の発言|新聞記事|お詫び|' +
+    '[一-龯ぁ-ヶーA-Za-z]{1,6}氏(?=\\s*(?:の発言)?\\s*<)|[一-龯ぁ-ヶーA-Za-z]{1,4}博士(?=\\s*(?:の発言)?\\s*<)' +
+    '|' +
+    'Pergunta d|Resposta |Ensinamento d|Orientaç[ãõ]|Palavras d|Fala d|Relato d|' +
+    'Coment[áa]rio d|Explicaç[ãa]o d|Declaraç[ãa]o d|Pronunciamento d|Artigo de' +
+    ')', 'gi');
+  function _headerSwallowsSpeakerTurn(pre) {
+    for (const m of String(pre || '').matchAll(_HEADER_TURN_RE)) {
+      if (pre.slice(0, m.index).replace(/<[^>]+>|\*\*/g, '').trim()) return true;
+    }
+    return false;
+  }
   function _stripHeader(raw) {
     const m = raw.match(/^([\s\S]{0,350}?)\(([^)]*\d+[^)]*)\)/);
     if (m) {
       const pre = m[1].replace(/<[^>]+>/g, '').trim();
-      if (pre.length > 3 && pre.length < 250 && !pre.includes('。') && !pre.includes('. ')) {
+      if (pre.length > 3 && pre.length < 250 && !pre.includes('。') && !pre.includes('. ') && !_headerSwallowsSpeakerTurn(m[1])) {
         return raw.substring(m[0].length).replace(/^([\s\n]*<br\s*\/?>[\s\n]*)+/gi, '');
       }
     }

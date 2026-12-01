@@ -466,7 +466,10 @@ function renderReader(volId, filename, json, allFiles, searchQuery, searchTopicT
             const _closeF = (preText.match(/<\/font>/gi) || []).length;
             const _insideTag = _openB > _closeB || _openF > _closeF;
 
-            if (!_insideTag && pureTitle.length > 3 && pureTitle.length < 250 && !pureTitle.includes('。') && !pureTitle.includes('. ')) {
+            // _headerSwallowsSpeakerTurn (reader-content.js): o "(…dígito…)"
+            // está DEPOIS de um rótulo de fala em linha própria → não é a data
+            // do título, é texto do corpo (ex.: "(T.H., 34 anos)" na pergunta).
+            if (!_insideTag && pureTitle.length > 3 && pureTitle.length < 250 && !pureTitle.includes('。') && !pureTitle.includes('. ') && !_headerSwallowsSpeakerTurn(preText)) {
                 pureTitle = _formatQuotedTitle(pureTitle);
                 const pt0 = pureTitle.replace(/^\*\*|\*\*$/g, '');
                 const dateDisp = isPt ? _formatShowaDatePt(dateText) : dateText;

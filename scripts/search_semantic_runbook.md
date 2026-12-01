@@ -85,8 +85,16 @@ Se o sanity SQL falhar com erro de tipo (`cannot cast jsonb to vector`), é prob
 
 ```bash
 supabase functions deploy search-semantic
-supabase functions deploy sync-teaching-topic  # versão atualizada com reembed automático
+supabase functions deploy sync-teaching-topic --no-verify-jwt  # versão atualizada com reembed automático
 ```
+
+> ⚠️ **`sync-teaching-topic` precisa de `verify_jwt = false`.** O webhook e o cron de reconcile mandam `Bearer <SYNC_WEBHOOK_SECRET>`, que não é JWT; com a verificação ligada o gateway responde 401 `Invalid JWT` e a tabela `teachings_topics` congela em silêncio. `supabase/config.toml` já fixa isso, mas confira depois de qualquer deploy:
+>
+> ```bash
+> curl -s -X POST https://succhmnbajvbpmoqrktq.supabase.co/functions/v1/sync-teaching-topic -H "Authorization: Bearer x" -d '{}'
+> # esperado: Unauthorized          (a função rodou e recusou o segredo)
+> # ERRADO:   {"code":"UNAUTHORIZED_INVALID_JWT_FORMAT",...}  (o gateway barrou)
+> ```
 
 ### 5. Verificar end-to-end
 

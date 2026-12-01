@@ -1,0 +1,20 @@
+# ============================================================
+# Config do Supabase CLI — só o que precisa sobreviver a redeploys.
+# ============================================================
+# O CLI completa o resto com os defaults. O que importa aqui é o
+# bloco [functions.*]: `supabase functions deploy <nome>` lê
+# `verify_jwt` daqui, e sem esta entrada o default é `true`.
+# ============================================================
+
+project_id = "caminho_da_felicidade"
+
+[functions.sync-teaching-topic]
+# Chamada pelo Database Webhook de storage.objects e pelo cron
+# `reconcile_teachings_topics()` com `Authorization: Bearer <SYNC_WEBHOOK_SECRET>`,
+# que NÃO é um JWT. A própria função valida esse segredo.
+#
+# Com verify_jwt = true o gateway recusa toda chamada com
+# 401 {"code":"UNAUTHORIZED_INVALID_JWT_FORMAT"} antes de rodar o código,
+# e `teachings_topics` para de acompanhar o Storage sem nenhum erro visível.
+# Foi o que aconteceu do redeploy de 13/05/2026 até 02/12/2026.
+verify_jwt = false

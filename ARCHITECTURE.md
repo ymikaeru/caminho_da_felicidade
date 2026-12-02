@@ -155,7 +155,7 @@ Tabelas principais:
 
 > ⚠️ Se "Relacionados" volta vazio, a causa clássica é `VOYAGE_API_KEY` vencida no Edge (embedding falha → FTS-AND → zero). Ver memória `search-relacionados-edge-voyage-key`.
 >
-> ⚠️ `sync-teaching-topic` roda com **`verify_jwt = false`** (fixado em `supabase/config.toml`). O webhook manda `Bearer <SYNC_WEBHOOK_SECRET>`, que não é JWT: com a verificação ligada o gateway devolve 401 `Invalid JWT` e a busca congela sem erro visível (foi o que houve de 13/05 a 02/12/2026). Diagnóstico e re-sync: `scripts/search_fts_sync_diag.sql`.
+> ⚠️ `sync-teaching-topic` roda com **`verify_jwt = false`** (fixado em `supabase/config.toml`). O webhook manda `Bearer <SYNC_WEBHOOK_SECRET>`, que não é JWT: com a verificação ligada o gateway devolve 401 `Invalid JWT` e a busca congela sem erro visível (foi o que houve de 13/05 a 02/12/2026). Diagnóstico e re-sync: `scripts/search_fts_sync_diag.sql`. Re-sync em massa tem que ser **devagar** (~6 arquivos/min, bloco 8c): o banco é pequeno e dezenas de syncs em paralelo dão `statement timeout`. O `reconcile_teachings_topics()` dispara tudo de uma vez e só serve para atraso pequeno.
 
 ### 3.4 Storage e busca
 

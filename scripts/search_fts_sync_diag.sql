@@ -157,9 +157,82 @@ select * from public.reconcile_teachings_topics('mioshiec1');
 -- select * from public.reconcile_teachings_topics('mioshiec4');
 
 
+-- ⚠️ CAPACIDADE (medido em 02/12/2026): o banco é uma instância pequena
+-- (max_connections = 60). Cada tópico sincronizado reinsere o vetor no índice
+-- HNSW e atualiza os GIN, então gravações em paralelo saturam rápido.
+-- 150 chamadas simultâneas → statement timeout em massa e 504; 40 → ~40% de
+-- falha (statement timeout no upsert, mesmo em arquivos de 4 tópicos).
+-- 6 por minuto → ~95% de sucesso, e quem falha volta pra fila.
+-- O bloco 8 (reconcile) dispara TUDO de uma vez: só use com poucos arquivos
+-- defasados. Pra atraso grande, use o 8c.
+
+-- ── 8c) Atraso grande: job temporário, 6 arquivos por minuto ────────────────
+-- Pega tanto arquivos com Storage mais novo quanto os que sincronizaram o
+-- texto mas ficaram com embedding velho. Ordem aleatória, pra um arquivo que
+-- falhe sempre não travar a fila. Quando não houver mais pendentes, reativa
+-- o reconcile noturno e se remove. Se bater o prazo (ajuste a data) com algo
+-- pendente, só se remove e deixa o reconcile pausado. Pause o reconcile antes (8b).
+select cron.schedule('resync-backlog-temp', '* * * * *', $job$
+do $b$
+declare n int;
+begin
+  if now() > '2026-12-02 12:00:00+00'::timestamptz then
+    perform cron.unschedule('resync-backlog-temp');
+    return;
+  end if;
+  with objs as (
+    select o.name, o.updated_at as obj_ts,
+           regexp_replace(o.name, '^(mioshiec[1-9])/.+$', '\1') as v,
+           regexp_replace(o.name, '^mioshiec[1-9]/(.+)\.json$', '\1') as f
+    from storage.objects o
+    where o.bucket_id = 'teachings'
+      and o.name ~ '^mioshiec[1-9]/.+\.json$'
+      and o.name !~ '^mioshiec[1-9]/index\.html\.json$'
+  ),
+  pend as (
+    select o.name, o.obj_ts
+    from objs o
+    left join public.teachings_topics t on t.vol = o.v and t.file = o.f
+    group by o.name, o.obj_ts
+    having date_trunc('milliseconds', o.obj_ts) > coalesce(max(t.source_updated_at), 'epoch'::timestamptz)
+        or bool_or(t.source_updated_at > coalesce(t.embedding_updated_at, 'epoch'::timestamptz))
+    order by random()
+    limit 6
+  )
+  select count(net.http_post(
+    url := 'https://succhmnbajvbpmoqrktq.supabase.co/functions/v1/sync-teaching-topic',
+    body := jsonb_build_object(
+      'type', 'UPDATE', 'schema', 'storage', 'table', 'objects',
+      'record', jsonb_build_object('bucket_id', 'teachings', 'name', name, 'updated_at', obj_ts),
+      'old_record', null),
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || private._sync_webhook_secret()),
+    timeout_milliseconds := 150000
+  )) into n
+  from pend;
+  if n = 0 then
+    -- Terminou: reativa o reconcile noturno e remove este job.
+    perform cron.alter_job(
+      job_id := (select jobid from cron.job where jobname = 'reconcile-teachings-topics'),
+      active := true);
+    perform cron.unschedule('resync-backlog-temp');
+  end if;
+end $b$;
+$job$);
+
+-- Acompanhar: execuções do job e respostas.
+--   select start_time, status, end_time - start_time from cron.job_run_details
+--   where jobid = (select jobid from cron.job where jobname = 'resync-backlog-temp')
+--   order by start_time desc limit 5;
+-- Parar antes da hora:  select cron.unschedule('resync-backlog-temp');
+
+
 -- ── 8b) Alternativa controlada: re-sync em LOTES ────────────────────────────
 -- Pausar o cron antes, para ele não disparar tudo de uma vez às 04:00 UTC:
 --   select cron.alter_job(job_id := (select jobid from cron.job where jobname = 'reconcile-teachings-topics'), active := false);
+-- ⚠️ Lotes de 150 ou 40 sobrecarregam o banco (ver CAPACIDADE acima): use no
+-- máximo ~10 por vez, ou prefira o job do 8c.
 -- Depois, rodar o bloco abaixo, esperar ~1 min (até as respostas chegarem;
 -- antes disso os mesmos arquivos ainda aparecem como defasados), conferir o
 -- bloco 9 e repetir até o bloco 5 voltar vazio. No fim, reativar o cron:
@@ -180,7 +253,7 @@ stale as (
   group by o.name, o.obj_ts
   having date_trunc('milliseconds', o.obj_ts) > coalesce(max(t.source_updated_at), 'epoch'::timestamptz)
   order by o.obj_ts desc
-  limit 150
+  limit 10
 )
 select count(net.http_post(
   url := 'https://succhmnbajvbpmoqrktq.supabase.co/functions/v1/sync-teaching-topic',

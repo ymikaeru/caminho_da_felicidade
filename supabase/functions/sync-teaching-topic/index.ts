@@ -4,6 +4,8 @@
 // Recebe payload de Database Webhook do Supabase quando objetos
 // no bucket `teachings` são INSERIDOS/ATUALIZADOS/DELETADOS.
 // Atualiza a tabela `teachings_topics` para refletir a mudança.
+// Também é chamada pelo cron `reconcile_teachings_topics()` (migration
+// teachings_topics_reconcile_throttle.sql), com o mesmo payload.
 //
 // Configuração no painel:
 //   Database → Webhooks → Create
@@ -12,80 +14,97 @@
 //     - HTTP Request → POST → URL desta função
 //     - HTTP Headers → Authorization: Bearer <SYNC_WEBHOOK_SECRET>
 //
+// ⚠️ verify_jwt = false (supabase/config.toml): o segredo acima não é JWT.
+//
 // Variáveis de ambiente esperadas (supabase secrets set ...):
 //   SUPABASE_URL                  (auto)
 //   SUPABASE_SERVICE_ROLE_KEY     (auto)
 //   SYNC_WEBHOOK_SECRET           (definir manualmente, mesmo valor do header acima)
+//   VOYAGE_API_KEY                (embeddings; sem ela o sync de texto segue
+//                                  e os embeddings ficam marcados como velhos)
+//
+// Custo por chamada (motivo do desenho: mudanças em massa no Storage, como
+// os ~1500 arquivos com só metadados tocados em 20/05/2026, não podem
+// derrubar o banco nem gastar Voyage à toa):
+//   - lê os tópicos que já estão no banco e compara com o JSON;
+//   - tópico igual e com embedding em dia: nenhuma gravação;
+//   - tópico novo/mudado (ou com embedding velho): embedding em lotes
+//     de ≤32 entradas e ≤80k chars, e UMA gravação por tópico
+//     (texto + embedding juntos);
+//   - tópico que sumiu do JSON: apagado;
+//   - no fim, grava o estado do arquivo em teachings_files_sync — é isso
+//     que diz ao reconcile que o arquivo está em dia.
 // ============================================================
 
 import { serve } from 'https://deno.land/std@0.192.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { extractTopicsFromJson } from '../_shared/topic_normalize.mjs';
+import { chunkByBudget, planTopicSync, upsertRowFor } from '../_shared/topic_sync_plan.mjs';
 
 const PATH_RE = /^(mioshiec[1-9])\/(.+)\.json$/;
 const BUCKET = 'teachings';
-const BATCH_SIZE = 100;
 
 const VOYAGE_URL = 'https://api.voyageai.com/v1/embeddings';
 const VOYAGE_MODEL = 'voyage-3';
-const VOYAGE_MAX_CHARS = 6000;
+// Lote por chamada à Voyage, que também é o lote de gravação no banco.
+// O maior arquivo (mioshiec2/IDS5.html) tem 199 tópicos / 249k chars:
+// numa chamada só, estourava o limite de tokens por requisição.
+const VOYAGE_BATCH_MAX_INPUTS = 32;
+const VOYAGE_BATCH_MAX_CHARS = 80_000;
+const VOYAGE_TIMEOUT_MS = 30_000;
+const VOYAGE_RETRIES = 2;
 
-function buildEmbedInput(r: any): string {
-  const parts = [
-    r.title_pt, r.nav_title_pt, r.section_pt, r.content_pt,
-    r.title_ja, r.nav_title_ja, r.section_ja, r.content_ja,
-  ].filter(Boolean);
-  let text = parts.join('\n\n');
-  if (text.length > VOYAGE_MAX_CHARS) text = text.slice(0, VOYAGE_MAX_CHARS);
-  return text;
+const EXISTING_COLUMNS = [
+  'topic_idx',
+  'title_pt', 'content_pt', 'title_ja', 'content_ja',
+  'nav_title_pt', 'nav_title_ja', 'section_pt', 'section_ja',
+  'source_updated_at', 'updated_at', 'embedding_updated_at',
+].join(',');
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Uma chamada à Voyage, com retry curto em 429/5xx/erro de rede.
+async function voyageEmbed(key: string, inputs: string[]): Promise<number[][]> {
+  for (let attempt = 0; ; attempt++) {
+    const retryLeft = attempt < VOYAGE_RETRIES;
+    let res: Response;
+    try {
+      res = await fetch(VOYAGE_URL, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input: inputs, model: VOYAGE_MODEL, input_type: 'document' }),
+        signal: AbortSignal.timeout(VOYAGE_TIMEOUT_MS),
+      });
+    } catch (e) {
+      if (retryLeft) { await sleep(1000 * 3 ** attempt); continue; }
+      throw new Error(`voyage_fetch: ${(e as Error).message}`);
+    }
+    if ((res.status === 429 || res.status >= 500) && retryLeft) {
+      await res.body?.cancel();
+      await sleep(1000 * 3 ** attempt);
+      continue;
+    }
+    if (!res.ok) {
+      const body = (await res.text().catch(() => '')).slice(0, 200);
+      throw new Error(`voyage_${res.status}: ${body}`);
+    }
+    const json = await res.json();
+    const data = Array.isArray(json?.data) ? [...json.data] : [];
+    data.sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0));
+    const embeds: number[][] = data.map((d: any) => d.embedding);
+    if (embeds.length !== inputs.length || embeds.some((e) => !Array.isArray(e))) {
+      throw new Error('voyage_shape');
+    }
+    return embeds;
+  }
 }
 
-// Reembedda os topics tocados nesse webhook. Falhas são log-only — não
-// quebram o sync de FTS. Embedding fica stale até o próximo reconcile
-// ou re-trigger manual.
-async function reembedRows(supabase: any, vol: string, fileKey: string): Promise<{ ok: boolean; n: number; reason?: string }> {
-  const key = Deno.env.get('VOYAGE_API_KEY');
-  if (!key) return { ok: false, n: 0, reason: 'no_key' };
-
-  const { data: rows, error } = await supabase
+async function upsertTopics(supabase: any, rows: any[]) {
+  if (rows.length === 0) return;
+  const { error } = await supabase
     .from('teachings_topics')
-    .select('vol,file,topic_idx,title_pt,nav_title_pt,section_pt,content_pt,title_ja,nav_title_ja,section_ja,content_ja')
-    .eq('vol', vol)
-    .eq('file', fileKey);
-  if (error) return { ok: false, n: 0, reason: `select: ${error.message}` };
-  if (!rows || rows.length === 0) return { ok: true, n: 0 };
-
-  const inputs = rows.map(buildEmbedInput);
-  const valid = rows.map((_r: any, i: number) => inputs[i].length > 0);
-  const toSend = inputs.filter((_t: string, i: number) => valid[i]);
-  if (toSend.length === 0) return { ok: true, n: 0 };
-
-  const res = await fetch(VOYAGE_URL, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ input: toSend, model: VOYAGE_MODEL, input_type: 'document' }),
-  });
-  if (!res.ok) {
-    return { ok: false, n: 0, reason: `voyage_${res.status}` };
-  }
-  const json = await res.json();
-  const embeds: number[][] = (json?.data || []).map((d: any) => d.embedding);
-  if (embeds.length !== toSend.length) return { ok: false, n: 0, reason: 'voyage_shape' };
-
-  const nowIso = new Date().toISOString();
-  let cursor = 0;
-  for (let i = 0; i < rows.length; i++) {
-    if (!valid[i]) continue;
-    const emb = embeds[cursor++];
-    const { error: uerr } = await supabase
-      .from('teachings_topics')
-      .update({ embedding: emb, embedding_updated_at: nowIso })
-      .eq('vol', rows[i].vol)
-      .eq('file', rows[i].file)
-      .eq('topic_idx', rows[i].topic_idx);
-    if (uerr) return { ok: false, n: cursor - 1, reason: `update: ${uerr.message}` };
-  }
-  return { ok: true, n: toSend.length };
+    .upsert(rows, { onConflict: 'vol,file,topic_idx' });
+  if (error) throw new Error(`upsert: ${error.message}`);
 }
 
 type WebhookPayload = {
@@ -158,13 +177,19 @@ serve(async (req) => {
         .eq('vol', vol)
         .eq('file', fileKey);
       if (error) throw new Error(`delete: ${error.message}`);
+      const { error: stErr } = await supabase
+        .from('teachings_files_sync')
+        .delete()
+        .eq('vol', vol)
+        .eq('file', fileKey);
+      if (stErr) console.warn(`[sync-teaching-topic] estado ${vol}/${fileKey}: ${stErr.message}`);
       return new Response(JSON.stringify({ ok: true, action: 'deleted', vol, file: fileKey }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
     }
 
-    // INSERT/UPDATE: baixa, normaliza, upsert + trim.
+    // INSERT/UPDATE: baixa e normaliza.
     const { data: blob, error: dlErr } = await supabase
       .storage
       .from(BUCKET)
@@ -179,45 +204,102 @@ serve(async (req) => {
     }
 
     const { rows } = extractTopicsFromJson({ vol, file: fileKey, json });
-    const sourceTs = rec.updated_at || null;
-    const enriched = rows.map((r: any) => ({ ...r, source_updated_at: sourceTs }));
+    const sourceTs = payload.record?.updated_at || null;
+    const nowIso = new Date().toISOString();
+
+    // O que já está no banco para este arquivo. O embedding em si não vem
+    // (1024 números por linha); basta saber quais linhas não têm.
+    const { data: existing, error: exErr } = await supabase
+      .from('teachings_topics')
+      .select(EXISTING_COLUMNS)
+      .eq('vol', vol)
+      .eq('file', fileKey)
+      .order('topic_idx');
+    if (exErr) throw new Error(`select: ${exErr.message}`);
+    const { data: noEmb, error: neErr } = await supabase
+      .from('teachings_topics')
+      .select('topic_idx')
+      .eq('vol', vol)
+      .eq('file', fileKey)
+      .is('embedding', null);
+    if (neErr) throw new Error(`select embedding: ${neErr.message}`);
 
     // Nota: nav_title_pt/ja e section_pt/ja são gravados apenas pelo seeder
     // (seed_teachings_topics.mjs) a partir de site_data/section_map.js.
     // O upsert daqui NÃO inclui essas colunas, então o ON CONFLICT preserva
-    // os valores existentes em updates. Em INSERTs novos (arquivo criado via
-    // Storage sem passar pelo seeder), ficam NULL até a próxima rodada do
-    // seeder — aceitável dado que a navegação canônica também não conhece
-    // arquivos não-curados ainda.
+    // os valores existentes em updates (e eles entram no texto do embedding).
+    // Em INSERTs novos (arquivo criado via Storage sem passar pelo seeder),
+    // ficam NULL até a próxima rodada do seeder.
+    const plan = planTopicSync({
+      rows,
+      existing: existing || [],
+      nullEmbeddingIdx: (noEmb || []).map((r: any) => r.topic_idx),
+      nowIso,
+    });
 
-    // Upsert primeiro (sem gap): atualiza topics existentes e insere novos.
-    for (let i = 0; i < enriched.length; i += BATCH_SIZE) {
-      const { error } = await supabase
+    // Embedding + gravação, lote a lote. Se a Voyage falhar (depois dos
+    // retries), para de chamá-la nesta execução: tópicos com texto novo são
+    // gravados sem embedding novo (embedding_updated_at = NULL marca o vetor
+    // antigo como velho) e o reconcile tenta de novo depois. Tópicos que só
+    // precisavam de re-embed ficam como estão.
+    const voyageKey = Deno.env.get('VOYAGE_API_KEY');
+    let embedError: string | null = voyageKey ? null : 'no_key';
+    let embedded = 0;
+    let embedFailed = 0;
+    const chunks = chunkByBudget(plan.work, {
+      maxItems: VOYAGE_BATCH_MAX_INPUTS,
+      maxChars: VOYAGE_BATCH_MAX_CHARS,
+    });
+    for (const chunk of chunks) {
+      let embeds: number[][] | null = null;
+      if (!embedError) {
+        try {
+          embeds = await voyageEmbed(voyageKey!, chunk.map((w: any) => w.input));
+        } catch (e) {
+          embedError = (e as Error).message;
+        }
+      }
+      if (embeds) {
+        const embeddedAt = new Date().toISOString();
+        await upsertTopics(supabase, chunk.map((w: any, i: number) =>
+          upsertRowFor(w, { sourceTs, embedding: embeds![i], embeddedAt })));
+        embedded += chunk.length;
+      } else {
+        embedFailed += chunk.length;
+        await upsertTopics(supabase, chunk
+          .filter((w: any) => w.textChanged)
+          .map((w: any) => upsertRowFor(w, { sourceTs })));
+      }
+    }
+    if (embedError && embedError !== 'no_key') {
+      console.warn(`[sync-teaching-topic] embedding falhou ${vol}/${fileKey}: ${embedError}`);
+    }
+
+    // Trim: apaga tópicos que existem no banco e sumiram do JSON.
+    if (plan.trim.length > 0) {
+      const { error: trimErr } = await supabase
         .from('teachings_topics')
-        .upsert(enriched.slice(i, i + BATCH_SIZE), { onConflict: 'vol,file,topic_idx' });
-      if (error) throw new Error(`upsert: ${error.message}`);
+        .delete()
+        .eq('vol', vol)
+        .eq('file', fileKey)
+        .in('topic_idx', plan.trim);
+      if (trimErr) throw new Error(`trim: ${trimErr.message}`);
     }
 
-    // Trim: apaga rows com topic_idx fora do conjunto novo
-    // (caso o arquivo tenha perdido topics).
-    const maxIdx = enriched.length === 0 ? -1 : Math.max(...enriched.map((r: any) => r.topic_idx));
-    const { error: trimErr } = await supabase
-      .from('teachings_topics')
-      .delete()
-      .eq('vol', vol)
-      .eq('file', fileKey)
-      .gt('topic_idx', maxIdx);
-    if (trimErr) throw new Error(`trim: ${trimErr.message}`);
-
-    // Re-embedda os topics afetados. Falha aqui não derruba o sync FTS —
-    // o RPC híbrido degrada gracioso pra FTS-only enquanto embeddings
-    // ficam stale. Reconcile noturno pode pegar o que faltou.
-    const embedResult = await reembedRows(supabase, vol, fileKey).catch((err) => ({
-      ok: false, n: 0, reason: (err as Error).message,
-    }));
-    if (!embedResult.ok && embedResult.reason !== 'no_key') {
-      console.warn(`[sync-teaching-topic] embedding falhou ${vol}/${fileKey}: ${embedResult.reason}`);
-    }
+    // Estado do arquivo: é o que tira o arquivo da fila do reconcile quando
+    // nada mudou (sem isso, só metadados tocados = pendente para sempre).
+    // Falha aqui não desfaz o sync; no pior caso o reconcile dispara o
+    // arquivo de novo, e aí não há nada para gravar.
+    const { error: stErr } = await supabase
+      .from('teachings_files_sync')
+      .upsert({
+        vol,
+        file: fileKey,
+        source_updated_at: sourceTs,
+        synced_at: new Date().toISOString(),
+        topics: rows.length,
+      }, { onConflict: 'vol,file' });
+    if (stErr) console.warn(`[sync-teaching-topic] estado ${vol}/${fileKey}: ${stErr.message}`);
 
     return new Response(
       JSON.stringify({
@@ -225,8 +307,16 @@ serve(async (req) => {
         action: payload.type.toLowerCase(),
         vol,
         file: fileKey,
-        rows: enriched.length,
-        embedded: embedResult.n,
+        rows: rows.length,
+        inserted: plan.stats.inserted,
+        changed: plan.stats.changed,
+        reembed: plan.stats.reembed,
+        unchanged: plan.stats.unchanged,
+        trimmed: plan.stats.trimmed,
+        embedded,
+        embed_failed: embedFailed,
+        ...(embedError ? { embed_error: embedError } : {}),
+        ...(stErr ? { state_error: stErr.message } : {}),
       }),
       { status: 200, headers: { 'content-type': 'application/json' } }
     );

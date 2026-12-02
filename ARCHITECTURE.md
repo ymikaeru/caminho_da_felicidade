@@ -151,11 +151,15 @@ Tabelas principais:
 | `send-push` | Lê recomendações pendentes no banco, agrupa por usuário, envia Web Push, marca `push_notified_at` (idempotente) | VAPID (`VAPID_PUBLIC/PRIVATE_KEY`, `VAPID_SUBJECT`) |
 | `gemini-retrad` | Retradução com bijeção por ¶N | **Gemini `gemini-3.1-pro-preview`**, `GEMINI_API_KEY`; exige admin |
 | `gemini-suggest` | Sugestão/consulta LLM genérica | idem |
-| `sync-teaching-topic` | Webhook Storage→DB: baixa o JSON, extrai tópicos (`_shared/topic_normalize.mjs`), faz upsert em `teachings_topics` com `tsv_pt` e re-embedda via Voyage | `SYNC_WEBHOOK_SECRET`, `VOYAGE_API_KEY` |
+| `sync-teaching-topic` | Webhook Storage→DB: baixa o JSON, extrai tópicos (`_shared/topic_normalize.mjs`), compara com o banco (`_shared/topic_sync_plan.mjs`) e só grava/re-embedda (Voyage, lotes ≤32) os tópicos com texto mudado ou embedding velho; registra o arquivo em `teachings_files_sync` | `SYNC_WEBHOOK_SECRET`, `VOYAGE_API_KEY` |
 
 > ⚠️ Se "Relacionados" volta vazio, a causa clássica é `VOYAGE_API_KEY` vencida no Edge (embedding falha → FTS-AND → zero). Ver memória `search-relacionados-edge-voyage-key`.
 >
-> ⚠️ `sync-teaching-topic` roda com **`verify_jwt = false`** (fixado em `supabase/config.toml`). O webhook manda `Bearer <SYNC_WEBHOOK_SECRET>`, que não é JWT: com a verificação ligada o gateway devolve 401 `Invalid JWT` e a busca congela sem erro visível (foi o que houve de 13/05 a 02/12/2026). Diagnóstico e re-sync: `scripts/search_fts_sync_diag.sql`. Re-sync em massa tem que ser **devagar** (~6 arquivos/min, bloco 8c): o banco é pequeno e dezenas de syncs em paralelo dão `statement timeout`. O `reconcile_teachings_topics()` dispara tudo de uma vez e só serve para atraso pequeno.
+> ⚠️ `sync-teaching-topic` roda com **`verify_jwt = false`** (fixado em `supabase/config.toml`). O webhook manda `Bearer <SYNC_WEBHOOK_SECRET>`, que não é JWT: com a verificação ligada o gateway devolve 401 `Invalid JWT` e a busca congela sem erro visível (foi o que houve de 13/05 a 02/12/2026). Diagnóstico e re-sync: `scripts/search_fts_sync_diag.sql`.
+>
+> **Reconcile** (`supabase/migrations/teachings_topics_reconcile_throttle.sql`): o cron `reconcile-teachings-topics` roda a cada 2 min e dispara no máximo **6 arquivos** pendentes por vez (Storage mais novo que a última sync, ou tópico com embedding nulo/velho), em ordem aleatória e com cooldown de 10 min por arquivo (contado do último disparo e do último upload, para não correr com o webhook). Atraso grande se resolve sozinho, a ~180 arquivos/hora. Não dispare sync em massa de outro jeito: o banco é pequeno e dezenas de syncs em paralelo dão `statement timeout`. Fila: `select * from private.teachings_topics_pending();` · dry-run: `select * from reconcile_teachings_topics(null, 0);`.
+>
+> **Mudança em massa no Storage** (ex.: só metadados tocados em ~1500 arquivos, 20/05/2026) custa pouco: tópico com texto igual e embedding em dia não é regravado nem mandado à Voyage; só o estado do arquivo vai para `teachings_files_sync`. O webhook, porém, ainda dispara **uma chamada por objeto, todas juntas**: antes de reenviar o *conteúdo* de centenas de arquivos, desligue o trigger do webhook e deixe o reconcile fazer a fila. Critério de "embedding velho" (`embedding` nulo, `embedding_updated_at` nulo ou `< source_updated_at`) existe em dois lugares que precisam ficar iguais: `embeddingIsStale()` e `private.teachings_topics_pending()` (há teste em `tests/topic_sync_plan.test.mjs`).
 
 ### 3.4 Storage e busca
 

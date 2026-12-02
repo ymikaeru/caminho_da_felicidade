@@ -114,7 +114,7 @@ O modal de busca da UI agora usa esse fluxo automaticamente (sem mudança visual
 
 ### Webhook de sync
 
-O `sync-teaching-topic` agora reembedda automaticamente os topics afetados sempre que um JSON é alterado no Storage. Falha de Voyage = log warning, não derruba o sync FTS. Embedding fica stale até o próximo trigger ou reconcile manual.
+O `sync-teaching-topic` reembedda automaticamente os topics cujo texto mudou sempre que um JSON é alterado no Storage (tópicos iguais não vão para a Voyage). Falha de Voyage = log warning, não derruba o sync FTS: o texto é gravado com `embedding_updated_at = NULL` e o cron `reconcile-teachings-topics` (a cada 2 min, ver `supabase/migrations/teachings_topics_reconcile_throttle.sql`) tenta de novo.
 
 ### Reembed manual
 

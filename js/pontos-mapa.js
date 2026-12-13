@@ -25,6 +25,8 @@
   function applyLang() {
     const lang = localStorage.getItem('site_lang') || 'pt';
     if (typeof window.setLanguage === 'function') window.setLanguage(lang);
+    const q = $('#pm-q');
+    if (q) q.placeholder = lang === 'ja' ? '病名・症状を探す…' : 'Procurar uma doença ou sintoma…';
   }
 
   // ---- Estado -----------------------------------------------------------------
@@ -288,13 +290,14 @@
   };
 
   // `outra` = nomes das condições a que o ponto se refere, quando não é a que está aberta.
+  // { pt, ja }, vazios quando o ponto não se refere a nenhuma das condições do tópico.
   function pontoChip(pid, main, outra) {
     const p = pontoById.get(pid);
     if (!p) return '';
     if (outra != null) {
       return `<button type="button" class="pm-chip is-other" data-goto-ponto="${pid}" ` +
-        `title="${esc(outra ? `Neste Ensinamento, indicado para: ${outra}` : 'Neste Ensinamento, não se refere a esta condição')}">` +
-        `${bi(p.pt, p.ja)}${outra ? `<span class="pm-chip__for">${esc(outra)}</span>` : ''}</button>`;
+        `title="${esc(outra.pt ? `Neste Ensinamento, indicado para: ${outra.pt}` : 'Neste Ensinamento, não se refere a esta condição')}">` +
+        `${bi(p.pt, p.ja)}${outra.pt ? `<span class="pm-chip__for">${bi(outra.pt, outra.ja)}</span>` : ''}</button>`;
     }
     return `<button type="button" class="pm-chip${main ? ' is-main' : ''}" data-goto-ponto="${pid}">` +
       `${bi(p.pt, p.ja)}</button>`;
@@ -320,8 +323,10 @@
     const chips = (t.p || []).map((entry) => {
       const [pid, main, only] = entry;
       if (ctx === 'cond' && state.cond && !pontoValePara(t, entry, state.cond)) {
-        const nomes = (only || []).map((ix) => (condById.get(t.c[ix]) || {}).pt).filter(Boolean).join(', ');
-        return pontoChip(pid, main, nomes);
+        const alvo = (only || []).map((ix) => condById.get(t.c[ix])).filter(Boolean);
+        return pontoChip(pid, main, {
+          pt: alvo.map((c) => c.pt).join(', '), ja: alvo.map((c) => c.ja || c.pt).join('、'),
+        });
       }
       return pontoChip(pid, main);
     }).join('');

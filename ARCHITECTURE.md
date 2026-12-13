@@ -49,7 +49,7 @@ Supabase
 | `poemas-salvos.html` | Poemas salvos |
 | `analise-espiritual.html` | Análise Espiritual (taxonomia de doenças) |
 | `pontos-vitais-johrei.html` | Guia de pontos vitais do Johrei (oculto, logado) |
-| `mapa-pontos-vitais.html` | Mapa dos Pontos Vitais: concordância tópico a tópico do Vol. 2 nº 72–98, por doença / parte do corpo, com a opção (desligada por padrão) de incluir tópicos de outros capítulos do volume (oculto, logado; link no menu só para Admin) |
+| `mapa-pontos-vitais.html` | Mapa dos Pontos Vitais: concordância tópico a tópico do Vol. 2 (nº 72–98 inteiros + os tópicos de outros capítulos que dizem onde ministrar), por doença / parte do corpo (oculto, logado; link no menu só para Admin) |
 | `shin-dendo.html` | Apostila só-leitura (JSON do repo, `noindex`) |
 | `login.html` / `reset-password.html` | Autenticação |
 | `admin-supabase.html` | Painel de administração (ver §5) |

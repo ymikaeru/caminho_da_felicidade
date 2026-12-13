@@ -4,7 +4,7 @@
 // Vitais do Johrei" (mapa-pontos-vitais.html): mioshiec2, nº 72–98
 // (JK1–JK26 + JKzyunzyo), TÓPICO A TÓPICO — mais os tópicos dos OUTROS
 // capítulos do volume em que Meishu-Sama diz onde ministrar (saem com x:1 e
-// só aparecem com a opção "incluir outros capítulos", desligada por padrão).
+// vêm depois dos nº 72–98 em cada lista).
 //
 // Fonte curada: data/pontos_mapa.json — um registro por tópico:
 //   { f, i, t, tj, a, tipo, cat, cond: [nomes], esp, med,

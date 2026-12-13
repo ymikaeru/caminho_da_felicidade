@@ -36,6 +36,7 @@
     cond: null,          // id da condição aberta
     ponto: null,         // id do ponto aberto
     cat: null,           // filtro de categoria na lista de doenças
+    causa: null,         // filtro por causa citada, dentro de uma doença ou ponto: 'e' | 'm'
     q: '',               // busca na lista de doenças
     open: new Set(),     // tópicos com o texto aberto
     more: false,         // "mostrar todos" na lista de um ponto
@@ -113,6 +114,29 @@
     });
     return [...m.entries()].map(([id, n]) => ({ id, n }))
       .sort((a, b) => b.n - a.n || condById.get(a.id).pt.localeCompare(condById.get(b.id).pt, 'pt'));
+  }
+
+  // ---- Causa citada -------------------------------------------------------------
+  // t.e / t.m: causa que Meishu-Sama cita no Ensinamento (pode citar as duas, ou nenhuma).
+  const CAUSAS = [
+    { id: 'e', pt: 'Causa espiritual', ja: '霊的原因' },
+    { id: 'm', pt: 'Remédios ou tratamento médico', ja: '薬毒・医療処置' },
+  ];
+  const porCausa = (list) => (state.causa ? list.filter((t) => t[state.causa]) : list);
+
+  // Botões do filtro; nada, se só há um Ensinamento ou nenhum deles cita causa.
+  function causaFilter(all) {
+    const opts = CAUSAS.map((c) => ({ ...c, n: all.filter((t) => t[c.id]).length })).filter((c) => c.n);
+    if (all.length < 2 || !opts.length) return '';
+    const btn = (id, pt, ja, n) => `<button type="button" class="pm-cat${(state.causa || '') === id ? ' is-active' : ''}" ` +
+      `data-causa="${id}" aria-pressed="${(state.causa || '') === id}">${bi(pt, ja)} <span class="pm-cat__n">${n}</span></button>`;
+    return `<div class="pm-causa"><span class="pm-causa__label" id="pm-causa-label">${bi('Causa citada', '示された原因')}</span>` +
+      `<div class="pm-cats" role="group" aria-labelledby="pm-causa-label">` +
+      btn('', 'Todos', 'すべて', all.length) + opts.map((c) => btn(c.id, c.pt, c.ja, c.n)).join('') + `</div>` +
+      (state.causa
+        ? `<p class="pm-block__note">${bi('Quando o Ensinamento trata de mais de uma doença, confira no texto a qual delas a causa se refere.',
+          '一篇で複数の病気が扱われている場合、その原因がどの病気を指すかは本文でお確かめください。')}</p>`
+        : '') + `</div>`;
   }
 
   // ---- Figura -----------------------------------------------------------------
@@ -229,7 +253,7 @@
     let mode = 'idle';
     if (state.tab === 'doencas' && state.cond) {
       mode = 'cond';
-      const tally = tallyPontos(topicsByCond.get(state.cond) || [], state.cond);
+      const tally = tallyPontos(porCausa(topicsByCond.get(state.cond) || []), state.cond);
       const max = tally.length ? tally[0].n : 1;
       weights = new Map(tally.map((o) => [o.id, { w: o.n / max, main: o.main > 0 }]));
     } else if (state.tab === 'corpo' && state.ponto) {
@@ -336,7 +360,7 @@
     const conds = ctx !== 'cond' ? (t.c || []).map((cid) => condChip(cid)).join('') : '';
     const flags =
       (t.e ? `<span class="pm-flag">${bi('causa espiritual citada', '霊的原因に言及')}</span>` : '') +
-      (t.m ? `<span class="pm-flag">${bi('toxina de remédios citada', '薬毒に言及')}</span>` : '');
+      (t.m ? `<span class="pm-flag">${bi('remédios ou tratamento médico citados', '薬毒・医療処置に言及')}</span>` : '');
     return `<article class="pm-topic${isOpen ? ' is-open' : ''}" data-k="${esc(k)}">` +
       `<h3 class="pm-topic__title">${bi(t.t, t.tj)}</h3>` +
       `<div class="pm-topic__meta">${meta}</div>` +
@@ -392,12 +416,11 @@
 
   function renderCondDetail(cid) {
     const c = condById.get(cid);
-    const topics = sortTopics(topicsByCond.get(cid) || []);
+    const all = topicsByCond.get(cid) || [];
+    const topics = sortTopics(porCausa(all));
     const cat = catById.get(c.cat);
     const tally = tallyPontos(topics, cid);
     const total = topics.length;
-    const nEsp = topics.filter((t) => t.e).length;
-    const nMed = topics.filter((t) => t.m).length;
 
     const rows = tally.map((o) => {
       const p = pontoById.get(o.id);
@@ -410,24 +433,19 @@
         `</button>`;
     }).join('');
 
-    const notes = [
-      nEsp ? bi(`Causa espiritual citada em ${nEsp} de ${total}`, `霊的原因への言及 ${total}篇中${nEsp}篇`) : '',
-      nMed ? bi(`Toxina de remédios citada em ${nMed} de ${total}`, `薬毒への言及 ${total}篇中${nMed}篇`) : '',
-    ].filter(Boolean).map((s) => `<span class="pm-flag">${s}</span>`).join('');
-
     return `<button type="button" class="pm-back" data-back="doencas">← ${bi('Todas as doenças', '一覧へ')}</button>` +
       `<header class="pm-detail__head">` +
       `<span class="pm-detail__kicker">${bi(cat.pt, cat.ja)}</span>` +
       `<h2 class="pm-detail__title">${bi(c.pt, c.ja)}</h2>` +
-      `<p class="pm-detail__sub">${total} ${bi(total === 1 ? 'ensinamento trata desta condição' : 'ensinamentos tratam desta condição', '篇の御教え')}</p>` +
+      `<p class="pm-detail__sub">${all.length} ${bi(all.length === 1 ? 'ensinamento trata desta condição' : 'ensinamentos tratam desta condição', '篇の御教え')}</p>` +
       `</header>` +
+      causaFilter(all) +
       (rows
         ? `<section class="pm-block"><h3 class="pm-block__title">${bi('Onde os Ensinamentos apontam', '御教えが示す急所')}</h3>` +
           `<div class="pm-ranks">${rows}</div>` +
           `<p class="pm-block__note">${bi('Cada caso tem o seu ponto: a contagem só mostra o que se repete. Leia o Ensinamento antes de concluir.',
             '急所は症例ごとに異なります。数は繰り返し示された箇所を表すだけです。必ず御教え本文をお読みください。')}</p></section>`
         : '') +
-      (notes ? `<div class="pm-detail__flags">${notes}</div>` : '') +
       `<section class="pm-block"><h3 class="pm-block__title">${bi('Os Ensinamentos', '御教え')}</h3>` +
       `<div class="pm-topics">${topics.map((t) => topicCard(t, 'cond')).join('')}</div></section>`;
   }
@@ -462,7 +480,8 @@
 
   function renderPontoDetail(pid) {
     const p = pontoById.get(pid);
-    const topics = sortTopics(topicsByPonto.get(pid) || []);
+    const all = topicsByPonto.get(pid) || [];
+    const topics = sortTopics(porCausa(all));
     const conds = tallyConds(topics, pid);
     const LIMIT = 24;   // ensinamentos mostrados de início
     const TOPC = 24;    // condições mostradas de início
@@ -472,8 +491,9 @@
       `<span class="pm-detail__kicker">${bi('Ponto', '急所')}</span>` +
       `<h2 class="pm-detail__title">${bi(p.pt, p.ja)}</h2>` +
       (p.d ? `<p class="pm-detail__desc">${bi(p.d, p.ja)}</p>` : '') +
-      `<p class="pm-detail__sub">${bi(`Indicado em ${topics.length} ${topics.length === 1 ? 'ensinamento' : 'ensinamentos'}`, `${topics.length}篇の御教えで示される`)}</p>` +
+      `<p class="pm-detail__sub">${bi(`Indicado em ${all.length} ${all.length === 1 ? 'ensinamento' : 'ensinamentos'}`, `${all.length}篇の御教えで示される`)}</p>` +
       `</header>` +
+      causaFilter(all) +
       (conds.length
         ? `<section class="pm-block"><h3 class="pm-block__title">${bi('Condições em que este ponto é indicado', 'この急所が示される症状')}</h3>` +
           `<div class="pm-chips">${conds.slice(0, TOPC).map((o) => condChip(o.id, o.n)).join('')}</div>` +
@@ -563,12 +583,12 @@
 
   function gotoCond(cid) {
     if (!condById.has(cid)) return;
-    state.tab = 'doencas'; state.cond = cid; state.open.clear(); state.more = false;
+    state.tab = 'doencas'; state.cond = cid; state.open.clear(); state.more = false; state.causa = null;
     render({ scroll: true });
   }
   function gotoPonto(pid) {
     if (!pontoById.has(pid)) return;
-    state.tab = 'corpo'; state.ponto = pid; state.open.clear(); state.more = false;
+    state.tab = 'corpo'; state.ponto = pid; state.open.clear(); state.more = false; state.causa = null;
     render({ scroll: true });
   }
 
@@ -652,7 +672,7 @@
   function bind() {
     document.querySelectorAll('.pm-tab').forEach((b) => b.addEventListener('click', () => {
       if (state.tab === b.dataset.tab && !state.cond && !state.ponto) return;
-      state.tab = b.dataset.tab; state.cond = null; state.ponto = null; state.open.clear(); state.more = false;
+      state.tab = b.dataset.tab; state.cond = null; state.ponto = null; state.open.clear(); state.more = false; state.causa = null;
       render();
     }));
 
@@ -664,10 +684,18 @@
       if (gp) { gotoPonto(gp.dataset.gotoPonto); return; }
       const gc = e.target.closest('[data-goto-cond]');
       if (gc) { gotoCond(gc.dataset.gotoCond); return; }
+      const ca = e.target.closest('[data-causa]');
+      if (ca) {
+        state.causa = ca.dataset.causa || null; state.open.clear(); state.more = false;
+        render();
+        const b = $(`[data-causa="${state.causa || ''}"]`);   // o painel foi refeito: devolve o foco
+        if (b) b.focus({ preventScroll: true });
+        return;
+      }
       const cat = e.target.closest('.pm-cat');
       if (cat) { state.cat = cat.dataset.cat || null; render(); return; }
       const back = e.target.closest('[data-back]');
-      if (back) { state.tab = back.dataset.back; state.cond = null; state.ponto = null; state.open.clear(); state.more = false; render({ scroll: true }); return; }
+      if (back) { state.tab = back.dataset.back; state.cond = null; state.ponto = null; state.open.clear(); state.more = false; state.causa = null; render({ scroll: true }); return; }
       const more = e.target.closest('[data-more]');
       if (more) { state.more = true; render(); return; }
       const tg = e.target.closest('[data-toggle-text]');
@@ -709,7 +737,7 @@
       render({ focusSearch: true, keepHash: true });
     });
     window.addEventListener('hashchange', () => {
-      state.cond = null; state.ponto = null; state.open.clear(); state.more = false;
+      state.cond = null; state.ponto = null; state.open.clear(); state.more = false; state.causa = null;
       readHash(); render({ keepHash: true });
     });
   }

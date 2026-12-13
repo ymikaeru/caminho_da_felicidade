@@ -9,6 +9,8 @@
 // Fonte curada: data/pontos_mapa.json — um registro por tópico:
 //   { f, i, t, tj, a, tipo, cat, cond: [nomes], esp, med,
 //     pts: [[ponto, principal]]  ou  [[ponto, principal, [condições a que ele se refere]]] }
+// esp / med = causa citada na RESPOSTA de Meishu-Sama (não na pergunta do fiel):
+// espiritual / remédios ou tratamento médico, cirurgia inclusive. Alimentam o filtro por causa.
 // Só etiquetas e títulos. O TEXTO do Ensinamento NÃO entra no repositório
 // (o repo é público; o acervo fica no Storage, atrás do login).
 //

@@ -49,6 +49,7 @@ Supabase
 | `poemas-salvos.html` | Poemas salvos |
 | `analise-espiritual.html` | Análise Espiritual (taxonomia de doenças) |
 | `pontos-vitais-johrei.html` | Guia de pontos vitais do Johrei (oculto, logado) |
+| `mapa-pontos-vitais.html` | Mapa dos Pontos Vitais: concordância tópico a tópico do Vol. 2 nº 72–98, por doença / parte do corpo (oculto, logado, sem link no menu) |
 | `shin-dendo.html` | Apostila só-leitura (JSON do repo, `noindex`) |
 | `login.html` / `reset-password.html` | Autenticação |
 | `admin-supabase.html` | Painel de administração (ver §5) |
@@ -69,7 +70,7 @@ Todas as páginas de leitura carregam o mesmo "cabeçalho" de scripts compartilh
 
 **Família poesia:** `poetry-{yama,warai,akimaro,gosanka}.js` (leitores por coleção), `poetry-fontsize.js`, `poetry-highlights.js`, `poetry-recommend.js`.
 
-**Páginas dedicadas:** `destaques-page.js`, `lidos-page.js`, `recomendacoes-page.js`, `poemas-salvos.js`, `disease-map.js`, `johrei-points.js`.
+**Páginas dedicadas:** `destaques-page.js`, `lidos-page.js`, `recomendacoes-page.js`, `poemas-salvos.js`, `disease-map.js`, `johrei-points.js`, `pontos-mapa.js` (com folha própria `css/pontos-mapa.css`, fora do `styles.min.css`).
 
 **Motor compartilhado:** `align-engine.js` (alinhamento JA↔PT, detecção de "paredão" — usado tanto no admin quanto em scripts Node; ver §4.4).
 
@@ -212,6 +213,7 @@ npm run storage:push -- --confirm        # sobe só arquivos com SHA alterado
 
 - **Índices:** `build_titles_index.mjs`, `build_jp_search_index.mjs`, `split_search_index.js`, `generate_topic_embeddings.mjs`, `build_partial_citations_index.mjs`, `build_alignment_candidates.mjs`.
 - **Taxonomias:** `build_disease_map.mjs`, `build_johrei_points.mjs` (GROUPS/MAP hardcoded no próprio script → editar + rerodar).
+- **Mapa dos Pontos Vitais:** `build_pontos_mapa.mjs` lê `data/pontos_mapa.json` (um registro por tópico de `JK1`–`JK26` + `JKzyunzyo`: condição, área, pontos indicados) e gera `site_data/pontos_mapa.js`. Só etiquetas vão para o repo (público); o texto do tópico é buscado no Storage quando a pessoa abre. Corrigir uma classificação = editar o JSON + rerodar + `bump-versions.mjs bump pontos_mapa.js`.
 - **Alinhamento / retradução (motor `align-engine.js`):** `retrad_batch.mjs` (chama Gemini, gera staging local), `retrad_publish.mjs` (aplica no espelho→Storage, loga em `admin_logs`), `retrad_revert.mjs`.
 - **Poesia:** `poetry_parse.mjs` (md→skeleton), `poetry_translate_gemini.mjs`, `poetry_translate_prefaces.mjs`, `build_ashita_bilingual.mjs`.
 - **Export:** `export_notebooklm.py` → `notebooklm_export/mioshiecN_parteXX.md` com código `[[CdF:vol/file/topic]]` e link de volta pro leitor (chunks < 450k palavras).

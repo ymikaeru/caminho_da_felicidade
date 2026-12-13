@@ -4,6 +4,9 @@
 // + Ordem dos Pontos Vitais), tópico a tópico: de que condição cada
 // Ensinamento trata e que locais do corpo ele indica.
 //
+// Os tópicos de OUTROS capítulos do volume que indicam um ponto (t.x) só
+// aparecem com a opção "incluir outros capítulos" ligada (desligada por padrão).
+//
 // Lê window.PONTOS_MAPA (gerado por scripts/build_pontos_mapa.mjs).
 // O arquivo de dados só tem etiquetas; o TEXTO do Ensinamento é buscado no
 // Storage (com a sessão do leitor) quando a pessoa abre um tópico.
@@ -38,10 +41,13 @@
     q: '',               // busca na lista de doenças
     open: new Set(),     // tópicos com o texto aberto
     more: false,         // "mostrar todos" na lista de um ponto
+    extra: false,        // incluir os outros capítulos do volume
   };
 
   // ---- Índices ----------------------------------------------------------------
-  let TOPICS = [];
+  const EXTRA_KEY = 'pm_outros_capitulos';
+  let ALLOWED = [];   // tudo o que este leitor pode ver
+  let TOPICS = [];    // o que está valendo agora (com ou sem os outros capítulos)
   const pontoById = new Map();
   const condById = new Map();
   const catById = new Map();
@@ -59,11 +65,18 @@
         if (Array.isArray(v)) blocked = new Set(v);
       }
     } catch (e) { /* sem restrição */ }
-    TOPICS = D.topicos.filter((t) => !(blocked && blocked.has(t.f)));
+    ALLOWED = D.topicos.filter((t) => !(blocked && blocked.has(t.f)));
 
     D.pontos.forEach((p) => pontoById.set(p.id, p));
     D.conds.forEach((c) => condById.set(c.id, c));
     D.cats.forEach((c) => catById.set(c.id, c));
+    applyExtra();
+  }
+
+  // Refaz os índices conforme a opção "incluir outros capítulos".
+  function applyExtra() {
+    TOPICS = state.extra ? ALLOWED : ALLOWED.filter((t) => !t.x);
+    topicsByCond.clear(); topicsByPonto.clear();
     TOPICS.forEach((t) => {
       (t.c || []).forEach((cid) => {
         if (!topicsByCond.has(cid)) topicsByCond.set(cid, []);
@@ -75,6 +88,15 @@
       });
     });
   }
+
+  function setExtra(on) {
+    state.extra = !!on;
+    try { localStorage.setItem(EXTRA_KEY, on ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+    applyExtra();
+    renderStat();
+  }
+  // Tópicos dos outros capítulos que ficaram de fora com a opção desligada.
+  const hiddenExtra = (fn) => (state.extra ? 0 : ALLOWED.filter((t) => t.x && fn(t)).length);
 
   const condCount = (id) => (topicsByCond.get(id) || []).length;
   const pontoCount = (id) => (topicsByPonto.get(id) || []).length;
@@ -280,9 +302,11 @@
   // ---- Peças de interface -------------------------------------------------------
   const capNum = (f) => {
     const m = /^JK(\d+)\.html$/.exec(f);
-    return m ? 71 + parseInt(m[1], 10) : 98;
+    if (m) return 71 + parseInt(m[1], 10);
+    return D.caps && D.caps[f] ? D.caps[f].n : 98;
   };
   const capLabel = (f) => {
+    if (D.caps && D.caps[f]) return D.caps[f];
     const m = /^JK(\d+)\.html$/.exec(f);
     return m
       ? { pt: `Pontos Vitais do Johrei ${m[1]}`, ja: `浄霊の急所 ${m[1]}` }
@@ -334,7 +358,7 @@
     const flags =
       (t.e ? `<span class="pm-flag">${bi('causa espiritual citada', '霊的原因に言及')}</span>` : '') +
       (t.m ? `<span class="pm-flag">${bi('toxina de remédios citada', '薬毒に言及')}</span>` : '');
-    return `<article class="pm-topic${isOpen ? ' is-open' : ''}" data-k="${esc(k)}">` +
+    return `<article class="pm-topic${isOpen ? ' is-open' : ''}${t.x ? ' is-extra' : ''}" data-k="${esc(k)}">` +
       `<h3 class="pm-topic__title">${bi(t.t, t.tj)}</h3>` +
       `<div class="pm-topic__meta">${meta}</div>` +
       (conds ? `<div class="pm-topic__chips">${conds}</div>` : '') +
@@ -350,8 +374,22 @@
       `</article>`;
   }
 
+  // Primeiro os capítulos 72–98; depois, os outros do volume.
   const sortTopics = (list) => list.slice().sort((a, b) =>
-    capNum(a.f) - capNum(b.f) || a.i - b.i);
+    (a.x || 0) - (b.x || 0) || capNum(a.f) - capNum(b.f) || a.i - b.i);
+
+  // Lista de cartões, com um subtítulo onde começam os outros capítulos.
+  function topicList(list, ctx) {
+    const first = list.findIndex((t) => t.x);
+    return list.map((t, ix) => (ix === first
+      ? `<h4 class="pm-topics__sep">${bi('De outros capítulos do Volume 2', '第2巻の他の章より')}</h4>` : '') +
+      topicCard(t, ctx)).join('');
+  }
+  function moreExtraBtn(n) {
+    if (!n) return '';
+    return `<button type="button" class="pm-btn pm-btn--more" data-extra-on="1">` +
+      `${bi(`Incluir mais ${n} de outros capítulos`, `他の章の${n}篇も表示`)}</button>`;
+  }
 
   // ---- Aba: Doenças -------------------------------------------------------------
   function renderCondList() {
@@ -425,7 +463,8 @@
         : '') +
       (notes ? `<div class="pm-detail__flags">${notes}</div>` : '') +
       `<section class="pm-block"><h3 class="pm-block__title">${bi('Os Ensinamentos', '御教え')}</h3>` +
-      `<div class="pm-topics">${topics.map((t) => topicCard(t, 'cond')).join('')}</div></section>`;
+      `<div class="pm-topics">${topicList(topics, 'cond')}</div>` +
+      moreExtraBtn(hiddenExtra((t) => (t.c || []).includes(cid))) + `</section>`;
   }
 
   // ---- Aba: Pelo corpo ----------------------------------------------------------
@@ -479,10 +518,11 @@
             : '') + `</section>`
         : '') +
       `<section class="pm-block"><h3 class="pm-block__title">${bi('Os Ensinamentos', '御教え')}</h3>` +
-      `<div class="pm-topics">${shown.map((t) => topicCard(t, 'ponto')).join('')}</div>` +
+      `<div class="pm-topics">${topicList(shown, 'ponto')}</div>` +
       (topics.length > shown.length
         ? `<button type="button" class="pm-btn pm-btn--more" data-more="1">${bi(`Mostrar os ${topics.length} ensinamentos`, `全${topics.length}篇を表示`)}</button>`
         : '') +
+      (topics.length > shown.length ? '' : moreExtraBtn(hiddenExtra((t) => (t.p || []).some(([id]) => id === pid)))) +
       `</section>`;
   }
 
@@ -511,7 +551,7 @@
       grupos.filter((g) => g.list.length).map((g) =>
         `<section class="pm-block"><h3 class="pm-block__title">${bi(g.pt, g.ja)} ` +
         `<span class="pm-block__n">${g.list.length}</span></h3>` +
-        `<div class="pm-topics">${g.list.map((t) => topicCard(t, 'geral')).join('')}</div></section>`).join('');
+        `<div class="pm-topics">${topicList(g.list, 'geral')}</div></section>`).join('');
   }
 
   // ---- Render geral -------------------------------------------------------------
@@ -529,6 +569,8 @@
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
+    const chk = $('#pm-extra');
+    if (chk) chk.checked = state.extra;
     const wrap = $('#pm-app');
     if (wrap) wrap.dataset.tab = state.tab;
     paintFigure();
@@ -551,7 +593,11 @@
   }
   function readHash() {
     const h = decodeURIComponent(location.hash.replace(/^#/, ''));
-    if (h.startsWith('d=') && condById.has(h.slice(2))) { state.tab = 'doencas'; state.cond = h.slice(2); }
+    if (h.startsWith('d=') && condById.has(h.slice(2))) {
+      state.tab = 'doencas'; state.cond = h.slice(2);
+      // condição que só existe nos outros capítulos: liga a opção, senão a página abriria vazia
+      if (!condCount(state.cond) && !state.extra) setExtra(true);
+    }
     else if (h.startsWith('p=') && pontoById.has(h.slice(2))) { state.tab = 'corpo'; state.ponto = h.slice(2); }
     else if (h === 'corpo') state.tab = 'corpo';
     else if (h === 'principios') state.tab = 'principios';
@@ -664,6 +710,7 @@
       if (cat) { state.cat = cat.dataset.cat || null; render(); return; }
       const back = e.target.closest('[data-back]');
       if (back) { state.tab = back.dataset.back; state.cond = null; state.ponto = null; state.open.clear(); state.more = false; render({ scroll: true }); return; }
+      if (e.target.closest('[data-extra-on]')) { setExtra(true); render(); return; }
       const more = e.target.closest('[data-more]');
       if (more) { state.more = true; render(); return; }
       const tg = e.target.closest('[data-toggle-text]');
@@ -680,6 +727,14 @@
         applyLang();
         if (open) loadText(k);
       }
+    });
+    const chk = $('#pm-extra');
+    if (chk) chk.addEventListener('change', () => {
+      setExtra(chk.checked);
+      // a condição aberta pode existir só nos outros capítulos
+      if (state.cond && !condCount(state.cond)) state.cond = null;
+      if (state.ponto && !pontoCount(state.ponto)) state.ponto = null;
+      render();
     });
     app.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -710,6 +765,20 @@
     });
   }
 
+  function renderStat() {
+    const stat = $('#pm-stat');
+    if (!stat) return;
+    const nC = D.conds.filter((c) => condCount(c.id) > 0).length;
+    const nP = D.pontos.filter((p) => pontoCount(p.id) > 0).length;
+    stat.innerHTML = bi(`${TOPICS.length} ensinamentos · ${nC} condições · ${nP} pontos`,
+      `御教え ${TOPICS.length}篇 · 症状 ${nC} · 急所 ${nP}`);
+    const lab = $('#pm-extra-n');
+    const n = ALLOWED.filter((t) => t.x).length;
+    if (lab) lab.innerHTML = bi(`+${n} ensinamentos`, `+${n}篇`);
+    const row = $('#pm-extra-row');
+    if (row) row.hidden = !n;
+  }
+
   function init() {
     const panel = $('#pm-panel');
     if (!D || !Array.isArray(D.topicos)) {
@@ -724,15 +793,11 @@
       }
     } catch (e) { /* segue */ }
 
+    try { state.extra = localStorage.getItem(EXTRA_KEY) === '1'; } catch (e) { /* desligado */ }
     buildIndexes();
     const fig = $('#pm-figure');
     if (fig) fig.innerHTML = buildFigure();
-    const stat = $('#pm-stat');
-    if (stat) {
-      const nC = D.conds.filter((c) => condCount(c.id) > 0).length;
-      stat.innerHTML = bi(`${TOPICS.length} ensinamentos · ${nC} condições · ${D.pontos.filter((p) => pontoCount(p.id) > 0).length} pontos`,
-        `御教え ${TOPICS.length}篇 · 症状 ${nC} · 急所 ${D.pontos.filter((p) => pontoCount(p.id) > 0).length}`);
-    }
+    renderStat();
     bind();
     readHash();
     render({ keepHash: true });

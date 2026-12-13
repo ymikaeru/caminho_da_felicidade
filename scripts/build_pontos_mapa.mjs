@@ -2,7 +2,9 @@
 // build_pontos_mapa.mjs
 // Gera site_data/pontos_mapa.js — a concordância do "Mapa dos Pontos
 // Vitais do Johrei" (mapa-pontos-vitais.html): mioshiec2, nº 72–98
-// (JK1–JK26 + JKzyunzyo), TÓPICO A TÓPICO.
+// (JK1–JK26 + JKzyunzyo), TÓPICO A TÓPICO — mais os tópicos dos OUTROS
+// capítulos do volume em que Meishu-Sama diz onde ministrar (saem com x:1 e
+// só aparecem com a opção "incluir outros capítulos", desligada por padrão).
 //
 // Fonte curada: data/pontos_mapa.json — um registro por tópico:
 //   { f, i, t, tj, a, tipo, cat, cond: [nomes], esp, med,
@@ -128,6 +130,12 @@ const CATS = [
 
 // ---- 3. Carrega a fonte curada ----------------------------------------------
 const SRC = JSON.parse(readFileSync(join(ROOT, 'data', 'pontos_mapa.json'), 'utf8'));
+// Número e título dos capítulos: site_data/section_map.js
+const win = {};
+new Function('window', readFileSync(join(ROOT, 'site_data', 'section_map.js'), 'utf8'))(win);
+const CAPS = win.SECTION_MAP[VOL];
+const isBase = (f) => /^JK(\d+|zyunzyo)\.html$/.test(f);
+const caps = {};
 const pontoIds = new Set(PONTOS.map((p) => p.id));
 const catIds = new Set(CATS.map((c) => c.id));
 const warn = [];
@@ -172,7 +180,12 @@ const topicos = SRC.topicos.map((t) => {
   const k = `${t.f}#${t.i}`;
   if (seenKey.has(k)) warn.push(`tópico repetido: ${k}`);
   seenKey.add(k);
-  if (!/^JK(\d+|zyunzyo)\.html$/.test(t.f)) warn.push(`${k}: arquivo fora do intervalo`);
+  if (!CAPS[t.f]) warn.push(`${k}: capítulo desconhecido`);
+  else if (!isBase(t.f)) {
+    const c = CAPS[t.f];
+    caps[t.f] = { n: Number(c.n), pt: c.pt, ja: c.ja };
+    if (!(t.pts || []).length) warn.push(`${k}: tópico de outro capítulo sem ponto (não deveria entrar)`);
+  }
   if (!catIds.has(t.cat)) warn.push(`${k}: área desconhecida "${t.cat}"`);
   if (!t.t) warn.push(`${k}: sem título`);
   // pts: [ponto, principal] ou [ponto, principal, [condições a que o ponto se refere]]
@@ -191,6 +204,7 @@ const topicos = SRC.topicos.map((t) => {
   });
   const out = { f: t.f, i: t.i, t: t.t, tj: t.tj || '', k: t.tipo === 'caso' ? 'c' : 'e', cat: t.cat,
     c: (t.cond || []).map((n) => condId.get(n)), p };
+  if (!isBase(t.f)) out.x = 1;
   if (t.a) out.a = t.a;
   if (t.esp) out.e = 1;
   if (t.med) out.m = 1;
@@ -198,9 +212,9 @@ const topicos = SRC.topicos.map((t) => {
 });
 
 // ---- 6. Saída ----------------------------------------------------------------
-const data = { vol: VOL, pontos: PONTOS, cats: CATS, conds, topicos };
+const data = { vol: VOL, caps, pontos: PONTOS, cats: CATS, conds, topicos };
 const out = `// GERADO por scripts/build_pontos_mapa.mjs — NÃO editar à mão.
-// Mapa dos Pontos Vitais do Johrei (mioshiec2, nº 72–98): ${topicos.length} tópicos,
+// Mapa dos Pontos Vitais do Johrei (mioshiec2): ${topicos.filter((t) => !t.x).length} tópicos dos nº 72–98 + ${topicos.filter((t) => t.x).length} de outros capítulos,
 // ${conds.length} condições, ${PONTOS.length} pontos. Fonte: data/pontos_mapa.json.
 window.PONTOS_MAPA = ${JSON.stringify(data)};
 `;

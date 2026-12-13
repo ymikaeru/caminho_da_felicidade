@@ -49,7 +49,7 @@ Supabase
 | `poemas-salvos.html` | Poemas salvos |
 | `analise-espiritual.html` | Análise Espiritual (taxonomia de doenças) |
 | `pontos-vitais-johrei.html` | Guia de pontos vitais do Johrei (oculto, logado) |
-| `mapa-pontos-vitais.html` | Mapa dos Pontos Vitais: concordância tópico a tópico do Vol. 2 nº 72–98, por doença / parte do corpo (oculto, logado, sem link no menu) |
+| `mapa-pontos-vitais.html` | Mapa dos Pontos Vitais: concordância tópico a tópico do Vol. 2 nº 72–98, por doença / parte do corpo, com a opção (desligada por padrão) de incluir tópicos de outros capítulos do volume (oculto, logado, sem link no menu) |
 | `shin-dendo.html` | Apostila só-leitura (JSON do repo, `noindex`) |
 | `login.html` / `reset-password.html` | Autenticação |
 | `admin-supabase.html` | Painel de administração (ver §5) |
@@ -213,7 +213,7 @@ npm run storage:push -- --confirm        # sobe só arquivos com SHA alterado
 
 - **Índices:** `build_titles_index.mjs`, `build_jp_search_index.mjs`, `split_search_index.js`, `generate_topic_embeddings.mjs`, `build_partial_citations_index.mjs`, `build_alignment_candidates.mjs`.
 - **Taxonomias:** `build_disease_map.mjs`, `build_johrei_points.mjs` (GROUPS/MAP hardcoded no próprio script → editar + rerodar).
-- **Mapa dos Pontos Vitais:** `build_pontos_mapa.mjs` lê `data/pontos_mapa.json` (um registro por tópico de `JK1`–`JK26` + `JKzyunzyo`: condição, área, pontos indicados) e gera `site_data/pontos_mapa.js`. Só etiquetas vão para o repo (público); o texto do tópico é buscado no Storage quando a pessoa abre. Corrigir uma classificação = editar o JSON + rerodar + `bump-versions.mjs bump pontos_mapa.js`.
+- **Mapa dos Pontos Vitais:** `build_pontos_mapa.mjs` lê `data/pontos_mapa.json` (um registro por tópico de `JK1`–`JK26` + `JKzyunzyo`, mais os tópicos de outros capítulos em que Meishu-Sama diz onde ministrar, que saem com `x:1`: condição, área, pontos indicados) e gera `site_data/pontos_mapa.js`. Só etiquetas vão para o repo (público); o texto do tópico é buscado no Storage quando a pessoa abre. Corrigir uma classificação = editar o JSON + rerodar + `bump-versions.mjs bump pontos_mapa.js`.
 - **Alinhamento / retradução (motor `align-engine.js`):** `retrad_batch.mjs` (chama Gemini, gera staging local), `retrad_publish.mjs` (aplica no espelho→Storage, loga em `admin_logs`), `retrad_revert.mjs`.
 - **Poesia:** `poetry_parse.mjs` (md→skeleton), `poetry_translate_gemini.mjs`, `poetry_translate_prefaces.mjs`, `build_ashita_bilingual.mjs`.
 - **Export:** `export_notebooklm.py` → `notebooklm_export/mioshiecN_parteXX.md` com código `[[CdF:vol/file/topic]]` e link de volta pro leitor (chunks < 450k palavras).

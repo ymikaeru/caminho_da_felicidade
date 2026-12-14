@@ -438,6 +438,11 @@ function _initMobileNav() {
             <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
             <span class="link-text"><span class="lang-pt">Pontos Vitais do Johrei</span><span class="lang-ja" style="display:none">浄霊の急所</span></span>
           </a>
+
+          <a class="mobile-nav-link" id="mobileNavLinkPontosMapa" href="${window.location.pathname.includes('/mioshiec') ? '../' : ''}mapa-pontos-vitais.html">
+            <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.5"/><path d="M5 10h14"/><path d="M12 7v8"/><path d="M8 22l4-7 4 7"/></svg>
+            <span class="link-text"><span class="lang-pt">Mapa dos Pontos Vitais</span><span class="lang-ja" style="display:none">浄霊の急所 早見図</span></span>
+          </a>
         </div>
 
       </div>

@@ -37,7 +37,7 @@
     }
   </script>
   <link rel="stylesheet" href="css/styles.min.css?v=244">
-  <link rel="stylesheet" href="css/admin.min.css?v=30">
+  <link rel="stylesheet" href="css/admin.min.css?v=31">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 
@@ -122,6 +122,8 @@
                   </div>
                   <div class="admin-nav-item" data-tab="analytics-poetry" onclick="switchTab('analytics-poetry')"><span
                       class="admin-nav-ico">📜</span><span class="admin-nav-txt">Poesia</span></div>
+                  <div class="admin-nav-item" data-tab="analytics-mapa" onclick="switchTab('analytics-mapa')"><span
+                      class="admin-nav-ico">📍</span><span class="admin-nav-txt">Pontos Vitais</span></div>
                   <div class="admin-nav-item" data-tab="analytics-search" onclick="switchTab('analytics-search')"><span
                       class="admin-nav-ico">🔎</span><span class="admin-nav-txt">Buscas</span></div>
                   <div class="admin-nav-item" data-tab="analytics-discovery" onclick="switchTab('analytics-discovery')"><span
@@ -662,6 +664,35 @@
               </div>
             </div>
 
+            <!-- Mapa dos Pontos Vitais Analytics Tab -->
+            <div class="tab-content" id="tab-analytics-mapa">
+              <div style="margin-bottom:20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+                <div>
+                  <h2
+                    style="margin:0 0 4px; font-size:1rem; font-weight:600; color:var(--accent); letter-spacing:1px; text-transform:uppercase;">
+                    Analytics — Mapa dos Pontos Vitais</h2>
+                  <p id="mp-gen-at" style="font-size:0.85rem; color:var(--text-muted); margin:0;">Carregando…</p>
+                </div>
+                <div style="margin-left:auto; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                  <label
+                    style="font-size:.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.12em;">Período</label>
+                  <select id="mp-range" onchange="loadMapaAnalytics()"
+                    style="background:var(--surface); color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-size:.85rem; cursor:pointer;">
+                    <option value="7">7 dias</option>
+                    <option value="30" selected>30 dias</option>
+                    <option value="90">90 dias</option>
+                    <option value="365">1 ano</option>
+                  </select>
+                  <button onclick="loadMapaAnalytics()"
+                    style="background:var(--surface); color:var(--text); border:1px solid var(--border); padding:8px 12px; border-radius:8px; font-size:.85rem; cursor:pointer;">↻
+                    Atualizar</button>
+                </div>
+              </div>
+              <div id="mp-dashboard">
+                <div class="loading">Carregando dados…</div>
+              </div>
+            </div>
+
             <!-- Search Analytics Tab -->
             <div class="tab-content" id="tab-analytics-search">
               <div style="margin-bottom:20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
@@ -1171,7 +1202,7 @@
     }
   }
   </script>
-  <script type="module" src="js/admin.js?v=164"></script>
+  <script type="module" src="js/admin.js?v=166"></script>
 </body>
 
 </html>

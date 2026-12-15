@@ -49,6 +49,8 @@ export async function _loadAdminIds() {
 export function getFileTitle(volume, file) {
   if (volume === 'disciples') return DISCIPLES_BOOK_TITLES[file] || file;
   if (volume === 'poetry') return POETRY_BOOK_TITLES[file] || file;
+  // `file` pode ser a doença consultada: nas telas por pessoa, só o nome da página.
+  if (volume === 'mapa') return 'Mapa dos Pontos Vitais';
   const special = SPECIAL_FILE_TITLES[`${volume}/${file}`];
   if (special) return special;
   const cats = volumeCategories?.[volume];

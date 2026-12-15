@@ -259,7 +259,7 @@ Usuário reporta erro por seleção (`translation-report.js`) → `translation_r
 
 ### 5.5 Analytics
 
-Rastreamento: `access_logs` (dispositivo detectado em `login.js`), `reading_positions` (tempo cumulativo + `max_scroll_pct`), `search_logs`, `audio_listens`, `site_events`. ⚠️ "Progresso de Leitura": o **tempo é cumulativo all-time** e **0% lido = sem captura de scroll**, não "não leu". Datas de "Atividade recente" usam o fuso do observador (Japão vê +12 h).
+Rastreamento: `access_logs` (dispositivo detectado em `login.js`; o Mapa dos Pontos Vitais grava com `volume='mapa'` e o tipo no prefixo de `file` — `d:` doença, `p:` ponto, `t:` texto —, porque o banco recusa valores novos em `action`; aba própria no admin, fora da aba Geral, e as doenças consultadas nunca aparecem com o nome da pessoa), `reading_positions` (tempo cumulativo + `max_scroll_pct`), `search_logs`, `audio_listens`, `site_events`. ⚠️ "Progresso de Leitura": o **tempo é cumulativo all-time** e **0% lido = sem captura de scroll**, não "não leu". Datas de "Atividade recente" usam o fuso do observador (Japão vê +12 h).
 
 ---
 

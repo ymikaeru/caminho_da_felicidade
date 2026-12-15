@@ -45,7 +45,8 @@ async function _appendMoreRecentActivity() {
     if (_recentActivityCtx !== ctx) return; // uma carga mais nova assumiu — aborta
     if (!data || data.length === 0) { ctx.exhausted = true; break; }
     const remaining = target - (ctx.items.length - before);
-    const nonAdmin = data.filter(d => !_adminIds.has(d.user_id));
+    // Do Mapa, só a abertura da página: as doenças consultadas não saem com nome.
+    const nonAdmin = data.filter(d => !_adminIds.has(d.user_id) && !(d.volume === 'mapa' && d.file !== 'mapa-pontos-vitais'));
     const kept = nonAdmin.slice(0, remaining);
     ctx.items = ctx.items.concat(kept);
     if (kept.length < nonAdmin.length) {
@@ -103,6 +104,7 @@ async function _renderRecentActivity() {
         let readerHref = null;
         if (d.file) {
           if (d.volume === 'disciples') readerHref = `reader.html?pub=disciples&book=${encodeURIComponent(d.file)}`;
+          else if (d.volume === 'mapa') readerHref = 'mapa-pontos-vitais.html';
           else if (d.volume !== 'poetry') readerHref = `reader.html?vol=${encodeURIComponent(d.volume)}&file=${encodeURIComponent(d.file)}`;
         }
         const ensinamentoCell = readerHref

@@ -538,6 +538,43 @@
         `<div class="pm-topics">${g.list.map((t) => topicCard(t, 'geral')).join('')}</div></section>`).join('');
   }
 
+  // ---- Estatísticas de uso (aba "Pontos Vitais" do admin) -------------------------
+  // Grava em access_logs com volume 'mapa'. O banco só aceita certas ações, então
+  // tudo vai como 'view' e o tipo fica no prefixo de `file`: 'd:' doença, 'p:' ponto,
+  // 't:' texto aberto; 'mapa-pontos-vitais' é a abertura da página. Espera a sessão do Supabase: logAccess
+  // descarta em silêncio o que chega antes dela. Falhar aqui nunca afeta a página.
+  let _sessao = null;
+  function sessaoPronta() {
+    if (!_sessao) {
+      _sessao = (async () => {
+        for (let i = 0; i < 40; i++) {
+          try {
+            const supa = window.supabaseAuth && window.supabaseAuth.supabase;
+            if (supa && (await supa.auth.getSession()).data.session) return true;
+          } catch (e) { /* tenta de novo */ }
+          await new Promise((r) => setTimeout(r, 300));
+        }
+        _sessao = null;   // login demorado: o próximo registro volta a esperar
+        return false;
+      })();
+    }
+    return _sessao;
+  }
+  function registrar(file) {
+    sessaoPronta()
+      .then((ok) => ok && window.supabaseAuth.logAccess('mapa', file))
+      .catch(() => {});
+  }
+  // Uma consulta = abrir a ficha de uma doença ou de um ponto (por clique, link
+  // ou figura). Filtros e "mostrar todos" refazem o painel, mas não contam de novo.
+  let _ultimaFicha = '';
+  function registrarFicha() {
+    const ficha = state.tab === 'doencas' && state.cond ? `d:${state.cond}`
+      : state.tab === 'corpo' && state.ponto ? `p:${state.ponto}` : '';
+    if (ficha && ficha !== _ultimaFicha) registrar(ficha);
+    _ultimaFicha = ficha;
+  }
+
   // ---- Render geral -------------------------------------------------------------
   function render(opts = {}) {
     const panel = $('#pm-panel');
@@ -557,6 +594,7 @@
     if (wrap) wrap.dataset.tab = state.tab;
     paintFigure();
     applyLang();
+    registrarFicha();
     state.open.forEach((k) => loadText(k));
     if (!opts.keepHash) writeHash();
     if (opts.scroll) {
@@ -710,7 +748,7 @@
         tg.setAttribute('aria-expanded', open ? 'true' : 'false');
         tg.innerHTML = open ? bi('Fechar o texto', '本文を閉じる') : bi('Ler aqui', 'ここで読む');
         applyLang();
-        if (open) loadText(k);
+        if (open) { loadText(k); registrar(`t:${k}`); }
       }
     });
     app.addEventListener('keydown', (e) => {
@@ -770,6 +808,7 @@
     if (fig) fig.innerHTML = buildFigure();
     renderStat();
     bind();
+    registrar('mapa-pontos-vitais');
     readHash();
     render({ keepHash: true });
   }

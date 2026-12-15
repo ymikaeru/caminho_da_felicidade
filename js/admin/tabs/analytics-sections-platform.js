@@ -135,7 +135,8 @@ async function loadDeviceBreakdown(days, since) {
     let q = supabase
       .from('access_logs')
       .select('user_id, metadata')
-      .eq('action', 'view');
+      .eq('action', 'view')
+      .neq('volume', 'mapa'); // cada consulta no Mapa é uma linha: inflaria a conta
     if (since) q = q.gte('created_at', since);
     return q;
   });

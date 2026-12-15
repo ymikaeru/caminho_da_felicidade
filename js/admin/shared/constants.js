@@ -9,7 +9,8 @@ export const VOL_SHORT = {
   mioshiec1: 'V1', mioshiec2: 'V2', mioshiec3: 'V3', mioshiec4: 'V4',
   shumeic1: 'V1', shumeic2: 'V2', shumeic3: 'V3', shumeic4: 'V4',
   disciples: 'Disc',
-  poetry: 'Poesia'
+  poetry: 'Poesia',
+  mapa: 'Mapa'
 };
 
 export const DISCIPLES_BOOK_TITLES = {

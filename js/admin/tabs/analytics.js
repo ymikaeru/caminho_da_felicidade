@@ -14,9 +14,9 @@ import { VOL_SHORT } from '../shared/constants.js';
 import { allUsers, _adminIds, volumeCategories } from '../shared/state.js';
 
 // Seções da aba extraídas p/ módulos-irmãos (mesma aba, só organização):
-import { loadRecentActivity, loadTopUsersRanking, loadEngagementProfiles, loadTopUsersByTime, loadRetentionRate } from './analytics-sections-users.js?v=2';
+import { loadRecentActivity, loadTopUsersRanking, loadEngagementProfiles, loadTopUsersByTime, loadRetentionRate } from './analytics-sections-users.js?v=3';
 import { loadArticleQuality, loadVolumePopularity, loadTopTeachings, loadCompletionRates, loadReadMarksStats, loadContentProtection, loadEngagementByVolume, loadPopularFavorites } from './analytics-sections-content.js?v=2';
-import { loadSessionStats, loadHeatmap, loadDeviceBreakdown, loadPushSubscribers, loadSyncStats, loadRoleDistribution, loadDailyActivityChart } from './analytics-sections-platform.js?v=2';
+import { loadSessionStats, loadHeatmap, loadDeviceBreakdown, loadPushSubscribers, loadSyncStats, loadRoleDistribution, loadDailyActivityChart } from './analytics-sections-platform.js?v=3';
 
 // ── Markup da aba (movido de admin-supabase.html p/ manter o HTML enxuto) ──
 // Injetado no import do módulo: roda antes do corpo de admin.js (imports são
@@ -349,7 +349,9 @@ async function _prefetchShared(since) {
     fetchAll(() => supabase.from('read_marks').select('user_id, volume, file, topic_index, topic_title, created_at').gte('created_at', since)),
   ]);
   return {
-    logs: noAdmin(logsR.data),
+    // O Mapa dos Pontos Vitais tem aba própria; aqui inflaria "Visualizações",
+    // "Mais Lidos" e o bounce, que medem leitura de Ensinamentos.
+    logs: noAdmin(logsR.data).filter(l => l.volume !== 'mapa'),
     positions: noAdmin(posR.data),
     highlights: noAdmin(hlR.data),
     favorites: noAdmin(favR.data),

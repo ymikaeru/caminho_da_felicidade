@@ -945,32 +945,32 @@
       #tab-analytics-landing td.ell { max-width: none; white-space: normal; }
     }
 
-    #tab-analytics-disciples .dc-cards, #tab-analytics-poetry .dc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap:16px; margin-bottom:28px; }
-    #tab-analytics-disciples .dc-section, #tab-analytics-poetry .dc-section { margin-top:32px; padding-top:24px; border-top:1px solid var(--border); }
-    #tab-analytics-disciples .dc-section:first-of-type, #tab-analytics-poetry .dc-section:first-of-type { margin-top:0; padding-top:0; border-top:none; }
-    #tab-analytics-disciples .dc-section-title, #tab-analytics-poetry .dc-section-title { font-size:.72rem; text-transform:uppercase; letter-spacing:.16em; color:var(--text-muted); font-weight:600; margin:0 0 16px; }
-    #tab-analytics-disciples .dc-section > :last-child, #tab-analytics-poetry .dc-section > :last-child { margin-bottom:0; }
-    #tab-analytics-disciples .dc-card { padding:18px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
-    #tab-analytics-disciples .dc-card .v { font-size:1.7rem; font-weight:700; color:var(--accent); line-height:1; }
-    #tab-analytics-disciples .dc-card .s { font-size:.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.14em; margin-top:6px; }
-    #tab-analytics-disciples .dc-card .u { font-size:.75rem; color:var(--text-muted); margin-top:4px; }
-    #tab-analytics-disciples .dc-chart-wrap { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:24px; }
-    #tab-analytics-disciples .dc-chart-wrap h3 { font-size:.78rem; text-transform:uppercase; letter-spacing:.14em; color:var(--text-muted); margin:0 0 14px; font-weight:600; }
-    #tab-analytics-disciples canvas { max-width:100%; height:260px !important; }
-    #tab-analytics-disciples .dc-tables { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:28px; }
-    @media (max-width:900px) { #tab-analytics-disciples .dc-tables { grid-template-columns:1fr; } }
-    #tab-analytics-disciples .dc-tbl { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px; }
-    #tab-analytics-disciples .dc-tbl h3 { font-size:.78rem; text-transform:uppercase; letter-spacing:.14em; color:var(--text-muted); margin:0 0 12px; font-weight:600; }
-    #tab-analytics-disciples table { width:100%; border-collapse:collapse; font-size:.85rem; }
-    #tab-analytics-disciples th { text-align:left; font-size:.65rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); padding:6px 12px 6px 0; border-bottom:1px solid var(--border); font-weight:500; }
-    #tab-analytics-disciples td { padding:8px 12px 8px 0; border-bottom:1px solid var(--border); }
-    #tab-analytics-disciples th:last-child,
-    #tab-analytics-disciples td:last-child { padding-right:0; }
-    #tab-analytics-disciples tr:last-child td { border-bottom:none; }
-    #tab-analytics-disciples td.num { text-align:right; color:var(--accent); font-weight:600; }
-    #tab-analytics-disciples .dc-book-card { display:flex; flex-direction:column; }
-    #tab-analytics-disciples .dc-book-stats { display:flex; gap:18px; flex-wrap:wrap; margin-top:8px; }
-    #tab-analytics-disciples .dc-book-stats > div .v { font-size:1.3rem; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-cards, #tab-analytics-poetry .dc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap:16px; margin-bottom:28px; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-section, #tab-analytics-poetry .dc-section { margin-top:32px; padding-top:24px; border-top:1px solid var(--border); }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-section:first-of-type, #tab-analytics-poetry .dc-section:first-of-type { margin-top:0; padding-top:0; border-top:none; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-section-title, #tab-analytics-poetry .dc-section-title { font-size:.72rem; text-transform:uppercase; letter-spacing:.16em; color:var(--text-muted); font-weight:600; margin:0 0 16px; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-section > :last-child, #tab-analytics-poetry .dc-section > :last-child { margin-bottom:0; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-card { padding:18px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-card .v { font-size:1.7rem; font-weight:700; color:var(--accent); line-height:1; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-card .s { font-size:.65rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.14em; margin-top:6px; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-card .u { font-size:.75rem; color:var(--text-muted); margin-top:4px; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-chart-wrap { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:24px; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-chart-wrap h3 { font-size:.78rem; text-transform:uppercase; letter-spacing:.14em; color:var(--text-muted); margin:0 0 14px; font-weight:600; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) canvas { max-width:100%; height:260px !important; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-tables { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:28px; }
+    @media (max-width:900px) { :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-tables { grid-template-columns:1fr; } }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-tbl { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-tbl h3 { font-size:.78rem; text-transform:uppercase; letter-spacing:.14em; color:var(--text-muted); margin:0 0 12px; font-weight:600; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) table { width:100%; border-collapse:collapse; font-size:.85rem; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) th { text-align:left; font-size:.65rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); padding:6px 12px 6px 0; border-bottom:1px solid var(--border); font-weight:500; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) td { padding:8px 12px 8px 0; border-bottom:1px solid var(--border); }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) th:last-child,
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) td:last-child { padding-right:0; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) tr:last-child td { border-bottom:none; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) td.num { text-align:right; color:var(--accent); font-weight:600; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-book-card { display:flex; flex-direction:column; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-book-stats { display:flex; gap:18px; flex-wrap:wrap; margin-top:8px; }
+    :is(#tab-analytics-disciples, #tab-analytics-mapa) .dc-book-stats > div .v { font-size:1.3rem; }
 
     /* Poetry analytics — reusa visual da aba de Discípulos */
     #tab-analytics-poetry .dc-card { padding:18px; border:1px solid var(--border); border-radius:12px; background:var(--surface); }

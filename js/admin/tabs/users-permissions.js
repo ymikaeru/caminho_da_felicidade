@@ -371,8 +371,9 @@ async function openUserDetail(userId) {
       .eq('user_id', userId)
   ]);
 
-  const totalViews = (allLogPairs || []).length;
-  const uniqueTeachings = new Set((allLogPairs || []).map(l => `${l.volume}/${l.file}`)).size;
+  const readPairs = (allLogPairs || []).filter(l => l.volume !== 'mapa'); // o Mapa não é leitura de Ensinamento
+  const totalViews = readPairs.length;
+  const uniqueTeachings = new Set(readPairs.map(l => `${l.volume}/${l.file}`)).size;
 
   let html = `
     <div class="stats-grid" style="margin-bottom:24px;">

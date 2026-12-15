@@ -344,9 +344,11 @@
   content: '';
   position: absolute;
   left: 33px;
-  top: -8px;
+  /* Começa ~5px abaixo do ícone do volume, sem encostar no livro: o
+     respiro deixa o traço mais leve. A dobra fica na altura do texto. */
+  top: -2px;
   width: 14px;
-  height: calc(50% + 6px);
+  height: 50%;
   border-left: 1.5px solid var(--text-muted);
   border-bottom: 1.5px solid var(--text-muted);
   border-bottom-left-radius: 6px;

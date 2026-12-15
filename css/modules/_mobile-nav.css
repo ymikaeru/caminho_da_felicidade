@@ -329,6 +329,35 @@
   flex-shrink: 0;
 }
 
+/* Subitem de um volume (ex.: Mapa dos Pontos Vitais sob o Vol 2): sem
+   ícone, colado ao link-pai e ligado a ele por um traço em "L" que desce
+   do centro do ícone do volume (24px de padding + 10px = 34px). O texto
+   alinha com o do pai (24 + 20 do ícone + 12 de gap = 56px). */
+.mobile-nav-link--sub {
+  position: relative;
+  margin-top: -8px;
+  padding: 6px 24px 10px 56px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.mobile-nav-link--sub::before {
+  content: '';
+  position: absolute;
+  left: 33px;
+  top: -8px;
+  width: 14px;
+  height: calc(50% + 6px);
+  border-left: 1.5px solid var(--text-muted);
+  border-bottom: 1.5px solid var(--text-muted);
+  border-bottom-left-radius: 6px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.mobile-nav-link--sub:hover::before,
+.mobile-nav-link--sub:active::before {
+  border-color: var(--accent);
+}
+
 .mobile-nav-divider {
   height: 1px;
   background: var(--border);

@@ -186,7 +186,9 @@ function _initMobileNav() {
     const ptSpan = a.querySelector('.lang-pt');
     const jaSpan = a.querySelector('.lang-ja');
     const rawText = a.textContent.trim();
-    const volMatch = (a.getAttribute('href') || '').match(/mioshiec(\d+)/);
+    // a.href (absoluto): dentro de mioshiecN/ o link do próprio volume é só
+    // "index.html", e o atributo cru não diria qual volume é.
+    const volMatch = (a.href || '').match(/mioshiec(\d+)\//);
     let text;
     if (currentLang === 'ja' && jaSpan) {
       text = jaSpan.textContent.trim();
@@ -208,7 +210,15 @@ function _initMobileNav() {
     const labelHtml = subtitle
       ? `<span class="mobile-nav-link__title"><span>${text}</span><span class="mobile-nav-link__subtitle">${subtitle}</span></span>`
       : text;
-    return `<a href="${a.href}" class="mobile-nav-link">${icon}${labelHtml}</a>`;
+    let html = `<a href="${a.href}" class="mobile-nav-link">${icon}${labelHtml}</a>`;
+    // Subitem do Vol 2: Mapa dos Pontos Vitais (guia de estudo do Vol. 2,
+    // aberto a todos). Recuado e sem ícone, pra ler como parte do volume.
+    if (volMatch && volMatch[1] === '2') {
+      const mapaHref = (window.location.pathname.includes('/mioshiec') ? '../' : '') + 'mapa-pontos-vitais.html';
+      const mapaText = currentLang === 'ja' ? '浄霊の急所 早見図' : 'Mapa dos Pontos Vitais';
+      html += `<a href="${mapaHref}" class="mobile-nav-link mobile-nav-link--sub" id="mobileNavLinkPontosMapa">${mapaText}</a>`;
+    }
+    return html;
   }).join('');
 
   let topicsHtml = '';
@@ -437,11 +447,6 @@ function _initMobileNav() {
           <a class="mobile-nav-link" id="mobileNavLinkPontosVitais" href="${window.location.pathname.includes('/mioshiec') ? '../' : ''}pontos-vitais-johrei.html">
             <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
             <span class="link-text"><span class="lang-pt">Pontos Vitais do Johrei</span><span class="lang-ja" style="display:none">浄霊の急所</span></span>
-          </a>
-
-          <a class="mobile-nav-link" id="mobileNavLinkPontosMapa" href="${window.location.pathname.includes('/mioshiec') ? '../' : ''}mapa-pontos-vitais.html">
-            <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.5"/><path d="M5 10h14"/><path d="M12 7v8"/><path d="M8 22l4-7 4 7"/></svg>
-            <span class="link-text"><span class="lang-pt">Mapa dos Pontos Vitais</span><span class="lang-ja" style="display:none">浄霊の急所 早見図</span></span>
           </a>
         </div>
 

@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Noto+Serif+JP:wght@400;700&display=swap">
-    <link rel="stylesheet" href="css/styles.min.css?v=242">
+    <link rel="stylesheet" href="css/styles.min.css?v=243">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
@@ -144,10 +144,10 @@
                             </a>
                         </cite>
                     </blockquote>
-                    <!-- À esquerda, na mesma margem do rótulo, do texto e da atribuição:
-                         centralizado, era a única coisa do topo que não se alinhava a
-                         nada e ficava boiando. -->
-                    <div style="text-align:left; margin-bottom:48px;">
+                    <!-- No desktop, à esquerda, na mesma margem do rótulo, do texto e da
+                         atribuição. No tablet vai ao centro e no celular ocupa a
+                         largura toda (ver .home-discover em _controls.css). -->
+                    <div class="home-discover">
                         <button class="btn-random-hero" onclick="openDiscovery()">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

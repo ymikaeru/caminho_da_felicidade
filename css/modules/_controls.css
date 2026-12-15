@@ -104,3 +104,16 @@
     width: 100%;
   }
 }
+
+/* Bloco do botão na home. No desktop fica à esquerda, alinhado à citação.
+   No tablet o botão (estreito, do tamanho do rótulo) parecia deslocado
+   sozinho na margem esquerda de uma coluna larga: vai ao centro. */
+.home-discover {
+  text-align: left;
+  margin-bottom: 48px;
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  .home-discover {
+    text-align: center;
+  }
+}

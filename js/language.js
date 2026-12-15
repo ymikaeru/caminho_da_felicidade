@@ -83,38 +83,10 @@ function setLanguage(lang, triggerRender = true) {
       const navLinks = desktopNav
         ? Array.from(desktopNav.querySelectorAll('a')).filter(a => !/\bpoesia\.html(?:[?#]|$)/.test(a.getAttribute('href') || ''))
         : [];
-      const linksHtml = navLinks.map(a => {
-        // Bug: a.textContent inclui o conteúdo do <span class="lang-ja"
-        // style="display:none"> também — display:none não afeta textContent.
-        // Em PT, o JA passa direto. Pega o span específico quando existir.
-        const ptSpan = a.querySelector('.lang-pt');
-        const jaSpan = a.querySelector('.lang-ja');
-        const rawText = a.textContent.trim();
-        const volMatch = (a.getAttribute('href') || '').match(/mioshiec(\d+)/);
-        let text;
-        if (lang === 'ja') {
-          if (jaSpan) text = jaSpan.textContent.trim();
-          else if (volMatch) text = '巻 ' + volMatch[1];
-          else if (rawText.includes('Início') || rawText.includes('⌂')) text = 'トップ';
-          else text = rawText;
-        } else {
-          if (ptSpan) {
-            const prefix = rawText.startsWith('⌂') ? '⌂ ' : '';
-            text = (prefix + ptSpan.textContent.trim()).trim();
-          } else {
-            text = rawText;
-          }
-        }
-        const icon = a.href.includes('index.html') && rawText.startsWith('⌂')
-          ? `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`
-          : `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
-        const SUBT = (window.VOL_SUBTITLES && window.VOL_SUBTITLES[lang]) || (window.VOL_SUBTITLES && window.VOL_SUBTITLES.pt) || {};
-        const subtitle = volMatch ? SUBT[volMatch[1]] : null;
-        const labelHtml = subtitle
-          ? `<span class="mobile-nav-link__title"><span>${text}</span><span class="mobile-nav-link__subtitle">${subtitle}</span></span>`
-          : text;
-        return `<a href="${a.href}" class="mobile-nav-link">${icon}${labelHtml}</a>`;
-      }).join('');
+      // Mesmo construtor do nav.js (nomes dos volumes, subitem do Vol 2…).
+      const linksHtml = typeof window._buildNavLinksHtml === 'function'
+        ? window._buildNavLinksHtml(navLinks, lang)
+        : mobileLinksContainer.innerHTML;
       mobileLinksContainer.innerHTML = linksHtml;
     }
   }

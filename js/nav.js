@@ -15,6 +15,52 @@ const VOL_SUBTITLES = {
 };
 window.VOL_SUBTITLES = VOL_SUBTITLES;
 
+// Monta os links da seção "Navegação" do menu lateral a partir dos <a> do
+// header desktop. Usado na criação do menu (abaixo) e na troca de idioma
+// (language.js), pra os dois nunca divergirem.
+//  - Volumes aparecem pelo NOME (Mundo Espiritual, Método Divino de Saúde…),
+//    como nos cards da home, sem o "Vol N".
+//  - "Início" sai sem o "⌂" do header: o ícone de casa já está ao lado.
+//  - Sob o Vol 2 entra o subitem "Mapa dos Pontos Vitais".
+const _NAV_ICON_HOME = '<svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>';
+const _NAV_ICON_BOOK = '<svg class="nav-icon" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+function _buildNavLinksHtml(navLinks, lang) {
+  const names = VOL_SUBTITLES[lang] || VOL_SUBTITLES.pt;
+  const up = window.location.pathname.includes('/mioshiec') ? '../' : '';
+  return navLinks.map(a => {
+    // textContent inclui os spans .lang-* ocultos (display:none não afeta
+    // textContent): pega o span do idioma ativo quando existir.
+    const ptSpan = a.querySelector('.lang-pt');
+    const jaSpan = a.querySelector('.lang-ja');
+    const rawText = a.textContent.trim();
+    // a.href (absoluto): dentro de mioshiecN/ o link do próprio volume é só
+    // "index.html", e o atributo cru não diria qual volume é.
+    const volMatch = (a.href || '').match(/mioshiec(\d+)\//);
+    const isHome = !volMatch && (rawText.startsWith('⌂') || rawText.includes('Início'));
+    let text;
+    if (volMatch) {
+      text = names[volMatch[1]] || rawText;
+    } else if (isHome) {
+      text = lang === 'ja' ? ((jaSpan && jaSpan.textContent.trim()) || 'ホーム') : 'Início';
+    } else if (lang === 'ja' && jaSpan) {
+      text = jaSpan.textContent.trim();
+    } else if (ptSpan) {
+      text = ptSpan.textContent.trim();
+    } else {
+      text = rawText;
+    }
+    let html = `<a href="${a.href}" class="mobile-nav-link">${isHome ? _NAV_ICON_HOME : _NAV_ICON_BOOK}<span class="link-text">${text}</span></a>`;
+    // Subitem do Vol 2: Mapa dos Pontos Vitais (guia de estudo do Vol. 2,
+    // aberto a todos). Recuado, sem ícone e ligado ao volume por um traço.
+    if (volMatch && volMatch[1] === '2') {
+      const mapaText = lang === 'ja' ? '浄霊の急所 早見図' : 'Mapa dos Pontos Vitais';
+      html += `<a href="${up}mapa-pontos-vitais.html" class="mobile-nav-link mobile-nav-link--sub" id="mobileNavLinkPontosMapa">${mapaText}</a>`;
+    }
+    return html;
+  }).join('');
+}
+window._buildNavLinksHtml = _buildNavLinksHtml;
+
 // Torna colapsáveis as seções cujo label tem data-collapsible="<key>". Envolve
 // SÓ os .mobile-nav-link imediatamente seguintes (para nos divisores/seções e
 // não engolir o wrapper de Discípulos), adiciona um chevron e persiste o estado
@@ -179,47 +225,7 @@ function _initMobileNav() {
   const currentLang = localStorage.getItem('site_lang') || 'pt';
   const t = MENU_TEXTS[currentLang] || MENU_TEXTS.pt;
 
-  let linksHtml = navLinks.map(a => {
-    // a.textContent inclui spans .lang-ja com display:none (textContent
-    // ignora CSS). Em PT, isso vazaria kanji junto do romaji. Extrai
-    // o texto do idioma ativo se houver spans lang-*. Fallback pra Vols.
-    const ptSpan = a.querySelector('.lang-pt');
-    const jaSpan = a.querySelector('.lang-ja');
-    const rawText = a.textContent.trim();
-    // a.href (absoluto): dentro de mioshiecN/ o link do próprio volume é só
-    // "index.html", e o atributo cru não diria qual volume é.
-    const volMatch = (a.href || '').match(/mioshiec(\d+)\//);
-    let text;
-    if (currentLang === 'ja' && jaSpan) {
-      text = jaSpan.textContent.trim();
-    } else if (currentLang === 'ja') {
-      // Fallback pra Vol 1-4 (sem lang spans)
-      if (volMatch) text = '巻 ' + volMatch[1];
-      else if (rawText.includes('Início') || rawText.includes('⌂')) text = 'トップ';
-      else text = rawText;
-    } else if (ptSpan) {
-      const prefix = rawText.startsWith('⌂') ? '⌂ ' : '';
-      text = (prefix + ptSpan.textContent.trim()).trim();
-    } else {
-      text = rawText;
-    }
-    const icon = a.href.includes('index.html') && rawText.startsWith('⌂')
-      ? `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`
-      : `<svg class="nav-icon" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
-    const subtitle = volMatch ? (VOL_SUBTITLES[currentLang] || VOL_SUBTITLES.pt)[volMatch[1]] : null;
-    const labelHtml = subtitle
-      ? `<span class="mobile-nav-link__title"><span>${text}</span><span class="mobile-nav-link__subtitle">${subtitle}</span></span>`
-      : text;
-    let html = `<a href="${a.href}" class="mobile-nav-link">${icon}${labelHtml}</a>`;
-    // Subitem do Vol 2: Mapa dos Pontos Vitais (guia de estudo do Vol. 2,
-    // aberto a todos). Recuado e sem ícone, pra ler como parte do volume.
-    if (volMatch && volMatch[1] === '2') {
-      const mapaHref = (window.location.pathname.includes('/mioshiec') ? '../' : '') + 'mapa-pontos-vitais.html';
-      const mapaText = currentLang === 'ja' ? '浄霊の急所 早見図' : 'Mapa dos Pontos Vitais';
-      html += `<a href="${mapaHref}" class="mobile-nav-link mobile-nav-link--sub" id="mobileNavLinkPontosMapa">${mapaText}</a>`;
-    }
-    return html;
-  }).join('');
+  let linksHtml = _buildNavLinksHtml(navLinks, currentLang);
 
   let topicsHtml = '';
   if (topicOptions.length > 0) {

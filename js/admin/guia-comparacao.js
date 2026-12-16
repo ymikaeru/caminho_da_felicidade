@@ -6,6 +6,17 @@
 
 // Novo visual no ar (GitHub Pages, 16/12/2026 11h13 de Brasília).
 export const LANCAMENTO_MS = Date.UTC(2026, 11, 16, 14, 13);
+// Nomes das abas no Guia (js/ui-renderer.js#TAB_GROUPS do guia_do_johrei).
+export const SECOES = {
+  fundamentos: 'Fundamentos',
+  pratica: 'Prática',
+  por_regiao: 'Perguntas por Doença',
+  critica_farmacologica: 'Medicamentos',
+  estudo_detalhado: 'Pontos Focais',
+  estudo_aprofundado: 'Pontos Vitais na Prática',
+  mapa: 'Mapa Interativo',
+  apostila: 'Apostila',
+};
 const DIA = 86400000;
 const SEMANA = 7 * DIA;
 // Aba esquecida aberta não é leitura: limita o tempo de cada visita.
@@ -134,6 +145,15 @@ export function retorno(visitas, agora, dias) {
     if (vs.some(v => v.ms <= limite && diaBrasilia(v.ms) > diaBrasilia(p.ms))) g.voltou++;
   }
   return out;
+}
+
+// Em quantas visitas cada seção foi escolhida (fora quem veio só pelas Orientações).
+export function secoesEscolhidas(visitas) {
+  const lado = vs => {
+    const e = vs.filter(v => !v.soOrientacao);
+    return { base: e.length, n: Object.fromEntries(Object.keys(SECOES).map(id => [id, e.filter(v => v.secoes.includes(id)).length])) };
+  };
+  return { antes: lado(visitas.filter(v => v.ms < LANCAMENTO_MS)), depois: lado(visitas.filter(v => v.ms >= LANCAMENTO_MS)) };
 }
 
 // Das visitas que abriram algum texto de Fundamentos, quantas abriram cada um.

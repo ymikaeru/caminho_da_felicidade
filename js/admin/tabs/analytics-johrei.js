@@ -6,6 +6,7 @@
 import Chart from 'chart.js/auto';
 import { supabase } from '../../supabase-config.js';
 import { fetchAll } from '../fetch-all.js';
+import { LANCAMENTO_MS, SECOES } from '../guia-comparacao.js?v=2';
 
 let _jrChart = null;
 
@@ -23,11 +24,12 @@ async function loadJohreiAnalytics() {
   dash.innerHTML = '<div class="loading">Carregando dados…</div>';
 
   const since = new Date(Date.now() - days * 86400000).toISOString();
+  const secoesDesde = new Date(Math.max(new Date(since).getTime(), LANCAMENTO_MS)).toISOString();
 
   // Fetch RPC and extra raw data in parallel.
   // TODOS os selects de site_events passam por fetchAll — em 30d o site já
   // passa de 1000 eventos e o PostgREST truncaria silenciosamente.
-  const [rpcRes, rawRes, cmOpensRes, cmHeartbeatsRes, cmAudioRes, cmDownloadsRes, essShownRes, essSuppRes, essSkippedRes, apostilaPrintRes, sectionRes] = await Promise.all([
+  const [rpcRes, rawRes, cmOpensRes, cmHeartbeatsRes, cmAudioRes, cmDownloadsRes, essShownRes, essSuppRes, essSkippedRes, apostilaPrintRes, secoesRes] = await Promise.all([
     supabase.rpc('admin_get_site_analytics', { p_site: 'johrei', days_back: days }),
     fetchAll(() => supabase.from('site_events').select('props,created_at').eq('site','johrei').eq('event_type','pageview').gte('created_at', since)),
     // Culto Mensal: aberturas. Fetcha todos os cta de johrei e
@@ -81,14 +83,13 @@ async function loadJohreiAnalytics() {
       .eq('site','johrei')
       .eq('event_type','apostila_print')
       .gte('created_at', since)),
-    // Acessos por aba: cada troca de aba emite um `section` com props.tab.
+    // Acessos por aba: uma linha por visita, só do site novo em diante.
     // (Pontos focais reusam o fetch de cta acima — cmOpensRes — filtrando
     // client-side por props.label === 'focal_point'.)
-    fetchAll(() => supabase.from('site_events')
-      .select('anon_id,props')
-      .eq('site','johrei')
-      .eq('event_type','section')
-      .gte('created_at', since))
+    supabase.rpc('admin_guia_visitas_atualizar').then(() => fetchAll(() => supabase.from('guia_visitas')
+      .select('anon_id,secoes')
+      .gte('inicio', secoesDesde)
+      .order('inicio').order('session_id'), null))
   ]);
 
   if (rpcRes.error) {
@@ -663,33 +664,20 @@ async function loadJohreiAnalytics() {
       </p>
     </div>`;
 
-  // ── Acessos por aba (event_type='section', props.tab) ───────────────
-  // O guia_johrei emite um `section` por aba ativada (dedup de re-cliques).
-  const TAB_LABELS = {
-    fundamentos:        'Fundamentos',
-    como_aplicar:       'Como Aplicar',
-    por_condicao:       'Por Condição',
-    por_regiao:         'Por Região',
-    estudo_aprofundado: 'Estudo Aprofundado',
-    estudo_detalhado:   'Estudo Detalhado',
-    mapa:               'Mapa Interativo',
-    apostila:           'Apostila',
-    qa:                 'Perguntas & Orientações',
-    pontos_focais:      'Pontos Focais'
-  };
-  const sectionRows = sectionRes.data || [];
+  // ── Acessos por aba: seções ESCOLHIDAS, só no site novo ─────────────
+  // Até 16/12/2026 o Guia abria sempre em Fundamentos e cada entrada contava
+  // como acesso a ela. guia_visitas já descarta a tela de entrada (Fundamentos
+  // antes, Início agora); o histórico fica na aba "Antes e depois".
+  const tabVisits = secoesRes.data || [];
   const tabAgg = {};
-  sectionRows.forEach(r => {
-    const tab = (r.props || {}).tab;
-    if (!tab) return;
+  tabVisits.forEach(r => (r.secoes || []).forEach(tab => {
     if (!tabAgg[tab]) tabAgg[tab] = { views: 0, anons: new Set() };
     tabAgg[tab].views++;
-    if (r.anon_id) tabAgg[tab].anons.add(r.anon_id);
-  });
+    tabAgg[tab].anons.add(r.anon_id);
+  }));
   const tabRows = Object.entries(tabAgg)
-    .map(([tab, a]) => ({ label: TAB_LABELS[tab] || prettySlug(tab), views: a.views, uniques: a.anons.size }))
+    .map(([tab, a]) => ({ label: SECOES[tab] || prettySlug(tab), views: a.views, uniques: a.anons.size }))
     .sort((a, b) => b.views - a.views);
-  const tabViewsTotal = tabRows.reduce((s, r) => s + r.views, 0);
   const tabViewsMax = Math.max(...tabRows.map(r => r.views), 1);
   const tabBars = tabRows.map(r => {
     const pct = Math.round(r.views / tabViewsMax * 100);
@@ -705,11 +693,11 @@ async function loadJohreiAnalytics() {
   }).join('');
   const tabsBlock = `
     <div class="jr-chart-wrap" style="margin-bottom:24px;">
-      <h3>📑 Acessos por aba (${data.days_back}d)</h3>
+      <h3>📑 Acessos por aba (desde ${new Date(secoesDesde).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' })})</h3>
       ${tabRows.length
         ? `<div style="margin-top:8px;">${tabBars}</div>
-           <p style="font-size:.72rem;color:var(--text-muted);margin:12px 0 0;">Cada troca de aba conta uma visualização (re-clicar a aba já ativa não conta). <strong>${tabViewsTotal.toLocaleString('pt-BR')}</strong> visualizações no período.</p>`
-        : '<div class="loading">Sem dados ainda. Os eventos <code>section</code> aparecem quando o tracking atualizado do guia_johrei é deployado e alguém navega entre abas.</div>'}
+           <p style="font-size:.72rem;color:var(--text-muted);margin:12px 0 0;">Visitas em que a pessoa escolheu a seção, entre ${tabVisits.length.toLocaleString('pt-BR')} visitas ao site novo. A tela de entrada não conta. O site antigo está na aba “Antes e depois”.</p>`
+        : `<div class="loading">${secoesRes.error ? 'Não foi possível ler as visitas: ' + esc(secoesRes.error.message) : 'Ninguém escolheu uma seção ainda no site novo.'}</div>`}
     </div>`;
 
   // ── Pontos focais consultados (cta com props.label='focal_point') ────

@@ -9,7 +9,7 @@ import Chart from 'chart.js/auto';
 import { supabase, SUPABASE_URL } from '../../supabase-config.js';
 import { fetchAll } from '../fetch-all.js';
 import { _escHtml as esc } from '../shared/helpers.js';
-import * as C from '../guia-comparacao.js?v=1';
+import * as C from '../guia-comparacao.js?v=2';
 
 const ABAS = ['fundamentos', 'pratica', 'critica_farmacologica', 'por_regiao', 'estudo_aprofundado', 'estudo_detalhado'];
 const GUIA_URL = 'https://www.cmu.org.br/guia_do_johrei';
@@ -74,9 +74,19 @@ function quadroGeral(s) {
     `${d ? '' : 'A variação aparece quando o site novo completar a primeira semana. '}As linhas “por visita” e “visitas que” deixam de fora quem veio só pelas Orientações. A tela de entrada não conta como seção escolhida, nem no site antigo nem no novo.`);
 }
 
+// l = { base, n }; k = posição ou id em n
+const cel = (l, k) => l.base < MIN_PESSOAS ? '—' : `<span class="gad-barra"><i style="width:${Math.round(l.n[k] / l.base * 100)}%"></i></span> ${Math.round(l.n[k] / l.base * 100)}%`;
+
+function quadroSecoes(visitas) {
+  const s = C.secoesEscolhidas(visitas);
+  return quadro('Seções escolhidas', tabela(
+    ['Seção', `Antes<br><small>${nf(s.antes.base)} visitas</small>`, `Depois<br><small>${nf(s.depois.base)} visitas</small>`],
+    Object.entries(C.SECOES).map(([id, nome]) => linha(nome, cel(s.antes, id), cel(s.depois, id)))),
+    'Em quantas visitas a pessoa escolheu cada seção. O site antigo abria sempre em Fundamentos; essa entrada automática não conta, só quem voltou a ela por vontade própria.');
+}
+
 function quadroFundamentos(visitas, indice) {
   const f = C.percursoFundamentos(visitas, indice);
-  const cel = (l, i) => l.base < MIN_PESSOAS ? '—' : `<span class="gad-barra"><i style="width:${Math.round(l.n[i] / l.base * 100)}%"></i></span> ${Math.round(l.n[i] / l.base * 100)}%`;
   return quadro('Fundamentos: até onde vão', tabela(
     ['Texto', 'Leitura', `Antes<br><small>${nf(f.antes.base)} visitas</small>`, `Depois<br><small>${nf(f.depois.base)} visitas</small>`],
     f.itens.map((it, i) => linha(`${i + 1}. ${esc(it.titulo)}`, `${nf(Math.max(1, it.minutos))} min`, cel(f.antes, i), cel(f.depois, i)))),
@@ -164,7 +174,7 @@ async function loadGuiaAntesDepois() {
     const s = C.semanas(visitas, agora);
     dash.innerHTML = quadroGeral(s)
       + '<div class="jr-chart-wrap"><h3>Pessoas por semana</h3><canvas id="gad-chart"></canvas></div>'
-      + quadroFundamentos(visitas, indice) + quadroRetorno(visitas, agora) + quadroUltimo(visitas, agora) + quadroTextos(visitas);
+      + quadroSecoes(visitas) + quadroFundamentos(visitas, indice) + quadroRetorno(visitas, agora) + quadroUltimo(visitas, agora) + quadroTextos(visitas);
     desenharGrafico(s);
   } catch (e) {
     console.error('[guia-antes-depois]', e);

@@ -68,6 +68,14 @@ test('percurso de Fundamentos e último texto', () => {
   assert.deepEqual(u.antes.lista.map(r => r.item.id).sort(), ['fundamentos_2', 'pratica_1']);
 });
 
+test('seções escolhidas: por visita, sem quem veio só pelas Orientações', () => {
+  const s = C.secoesEscolhidas(prep(v('a', -2, { secoes: ['mapa', 'pratica'] }), v('b', -2), v('c', -2, { orientacoes: true }), v('d', 1, { secoes: ['mapa'] })));
+  assert.equal(s.antes.base, 2);
+  assert.equal(s.antes.n.mapa, 1);
+  assert.equal(s.antes.n.fundamentos, 0);
+  assert.deepEqual([s.depois.base, s.depois.n.mapa], [1, 1]);
+});
+
 test('reativados: ausentes havia 30 dias que voltaram no site novo', () => {
   assert.equal(C.reativados(prep(v('a', -40), v('a', 1), v('b', -5), v('b', 1), v('c', 2))), 1);
 });

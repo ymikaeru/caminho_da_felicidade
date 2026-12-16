@@ -17,6 +17,16 @@ export const SECOES = {
   mapa: 'Mapa Interativo',
   apostila: 'Apostila',
 };
+// Blocos da tela Início (js/home.js#BLOCOS do guia_do_johrei), na ordem da tela.
+export const BLOCOS = {
+  tamanho_texto: 'Tamanho do texto',
+  frase: 'Frase de abertura',
+  orientacoes: 'Orientações',
+  pergunta: 'Pergunta do fiel',
+  pontos: 'Pontos de Johrei',
+  historico: 'Histórico',
+  estudo: 'Estudo do Ponto Focal',
+};
 const DIA = 86400000;
 const SEMANA = 7 * DIA;
 // Aba esquecida aberta não é leitura: limita o tempo de cada visita.
@@ -154,6 +164,21 @@ export function secoesEscolhidas(visitas) {
     return { base: e.length, n: Object.fromEntries(Object.keys(SECOES).map(id => [id, e.filter(v => v.secoes.includes(id)).length])) };
   };
   return { antes: lado(visitas.filter(v => v.ms < LANCAMENTO_MS)), depois: lado(visitas.filter(v => v.ms >= LANCAMENTO_MS)) };
+}
+
+// Uso da tela Início e da busca. Linhas de site_events: entradas = `section`
+// com props.cliques, cliques = `cta` com label 'home', buscas = `search`.
+export function usoDaInicio(entradas, cliques, buscas) {
+  const base = new Set(entradas.map(e => e.session_id));
+  const usados = cliques.filter(c => base.has(c.session_id));
+  const visitas = es => new Set(es.map(e => e.session_id)).size;
+  const fase = f => visitas(buscas.filter(b => (b.props || {}).fase === f));
+  return {
+    base: base.size,
+    blocos: Object.fromEntries(Object.keys(BLOCOS).map(id => [id, visitas(usados.filter(c => c.props.bloco === id))])),
+    nenhum: base.size - visitas(usados),
+    busca: { abrir: fase('abrir'), digitar: fase('digitar'), resultado: fase('resultado'), vazia: fase('vazia') },
+  };
 }
 
 // Das visitas que abriram algum texto de Fundamentos, quantas abriram cada um.

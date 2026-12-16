@@ -76,6 +76,16 @@ test('seções escolhidas: por visita, sem quem veio só pelas Orientações', (
   assert.deepEqual([s.depois.base, s.depois.n.mapa], [1, 1]);
 });
 
+test('uso da Início: por visita, só sobre visitas que registram cliques', () => {
+  const e = (session_id, props = {}) => ({ session_id, props });
+  const u = C.usoDaInicio([e(1), e(1), e(2), e(3)],
+    [e(1, { bloco: 'pontos' }), e(1, { bloco: 'pontos' }), e(1, { bloco: 'estudo' }), e(2, { bloco: 'pontos' }), e(9, { bloco: 'frase' })],
+    [e(1, { fase: 'abrir' }), e(1, { fase: 'abrir' }), e(1, { fase: 'vazia' }), e(4, { fase: 'abrir' })]);
+  assert.equal(u.base, 3);
+  assert.deepEqual([u.blocos.pontos, u.blocos.estudo, u.blocos.frase, u.nenhum], [2, 1, 0, 1]);
+  assert.deepEqual(u.busca, { abrir: 2, digitar: 0, resultado: 0, vazia: 1 });
+});
+
 test('reativados: ausentes havia 30 dias que voltaram no site novo', () => {
   assert.equal(C.reativados(prep(v('a', -40), v('a', 1), v('b', -5), v('b', 1), v('c', 2))), 1);
 });

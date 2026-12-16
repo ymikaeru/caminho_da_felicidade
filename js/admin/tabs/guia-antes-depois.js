@@ -9,7 +9,7 @@ import Chart from 'chart.js/auto';
 import { supabase, SUPABASE_URL } from '../../supabase-config.js';
 import { fetchAll } from '../fetch-all.js';
 import { _escHtml as esc } from '../shared/helpers.js';
-import * as C from '../guia-comparacao.js?v=2';
+import * as C from '../guia-comparacao.js?v=3';
 
 const ABAS = ['fundamentos', 'pratica', 'critica_farmacologica', 'por_regiao', 'estudo_aprofundado', 'estudo_detalhado'];
 const GUIA_URL = 'https://www.cmu.org.br/guia_do_johrei';
@@ -85,6 +85,24 @@ function quadroSecoes(visitas) {
     'Em quantas visitas a pessoa escolheu cada seção. O site antigo abria sempre em Fundamentos; essa entrada automática não conta, só quem voltou a ela por vontade própria.');
 }
 
+function quadroInicio(eventos) {
+  const erro = eventos.find(r => r.error);
+  if (erro) return quadro('Tela Início e busca', vazio(`Não foi possível ler os cliques: ${esc(erro.error.message)}`));
+  const u = C.usoDaInicio(...eventos.map(r => r.data));
+  if (!u.base && !u.busca.abrir) return quadro('Tela Início e busca', vazio('Ainda sem cliques registrados.'));
+  const lado = { base: u.base, n: { ...u.blocos, nenhum: u.nenhum } };
+  const l = (nome, id) => linha(nome, nf(lado.n[id]), cel(lado, id));
+  const b = u.busca;
+  const parte = n => b.abrir < MIN_PESSOAS ? '—' : `${Math.round(n / b.abrir * 100)}%`;
+  return quadro('O que usam na tela Início', tabela(['Parte da tela', 'Visitas', `<small>de ${nf(u.base)} que viram a Início</small>`],
+    [...Object.entries(C.BLOCOS).map(([id, nome]) => l(nome, id)), l('Nenhuma dessas', 'nenhum')]),
+    'Uma visita pode usar várias partes. “Nenhuma dessas” inclui quem foi direto ao menu ou à busca. Só do site novo; alcança os últimos 90 dias.')
+    + quadro('Busca', tabela(['O que fizeram', 'Visitas', `<small>das que abriram a busca</small>`],
+      [linha('Abriram a busca', nf(b.abrir), ''), linha('Digitaram algo', nf(b.digitar), parte(b.digitar)),
+        linha('Abriram um resultado', nf(b.resultado), parte(b.resultado)), linha('Não acharam nada em alguma busca', nf(b.vazia), parte(b.vazia))]),
+      'O que a pessoa digita não é guardado.');
+}
+
 function quadroFundamentos(visitas, indice) {
   const f = C.percursoFundamentos(visitas, indice);
   return quadro('Fundamentos: até onde vão', tabela(
@@ -153,11 +171,17 @@ async function loadGuiaAntesDepois() {
   try {
     // Inclui as visitas de hoje; se falhar, segue com o resumo da última noite.
     const at = await supabase.rpc('admin_guia_visitas_atualizar');
-    const [res, indice] = await Promise.all([
+    const eventos = (tipo, props) => fetchAll(() => {
+      const q = supabase.from('site_events').select('session_id,props').eq('site', 'johrei').eq('event_type', tipo)
+        .gte('created_at', new Date(C.LANCAMENTO_MS).toISOString());
+      return (props ? q.contains('props', props) : q).order('id');
+    }, null);
+    const [res, indice, ...uso] = await Promise.all([
       fetchAll(() => supabase.from('guia_visitas')
         .select('anon_id,inicio,segundos,textos,secoes,condicoes,orientacoes')
         .order('inicio').order('session_id'), null),
       carregarIndice(),
+      eventos('section', { tab: 'home', cliques: 1 }), eventos('cta', { label: 'home' }), eventos('search'),
     ]);
     if (res.error) {
       const falta = ['42P01', 'PGRST205'].includes(res.error.code);
@@ -174,7 +198,7 @@ async function loadGuiaAntesDepois() {
     const s = C.semanas(visitas, agora);
     dash.innerHTML = quadroGeral(s)
       + '<div class="jr-chart-wrap"><h3>Pessoas por semana</h3><canvas id="gad-chart"></canvas></div>'
-      + quadroSecoes(visitas) + quadroFundamentos(visitas, indice) + quadroRetorno(visitas, agora) + quadroUltimo(visitas, agora) + quadroTextos(visitas);
+      + quadroInicio(uso) + quadroSecoes(visitas) + quadroFundamentos(visitas, indice) + quadroRetorno(visitas, agora) + quadroUltimo(visitas, agora) + quadroTextos(visitas);
     desenharGrafico(s);
   } catch (e) {
     console.error('[guia-antes-depois]', e);

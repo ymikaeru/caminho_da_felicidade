@@ -25,6 +25,7 @@ import './admin/tabs/analytics-disciples.js?v=2';
 import './admin/tabs/analytics-poetry.js?v=2';
 import './admin/tabs/analytics-mapa.js?v=2';
 import './admin/tabs/analytics-johrei.js?v=15';
+import './admin/tabs/guia-antes-depois.js?v=1';
 import './admin/tabs/analytics-landing.js?v=2';
 import './admin/tabs/analytics-audio.js?v=8';
 import './admin/tabs/highlights-saved.js?v=4';
@@ -202,6 +203,7 @@ window.switchTab = function (tab, keepDrawerOpen, force) {
   if (tab === 'partial-citations') loadPartialCitations();
   if (tab === 'alignment') loadAlignment();
   if (tab === 'analytics-johrei') loadJohreiAnalytics();
+  if (tab === 'guia-antes-depois') loadGuiaAntesDepois();
   if (tab === 'reports-guia') loadGuiaReports();
   if (tab === 'analytics-landing') loadLandingAnalytics();
   if (tab === 'analytics-disciples') loadDisciplesAnalytics();

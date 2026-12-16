@@ -37,7 +37,7 @@
     }
   </script>
   <link rel="stylesheet" href="css/styles.min.css?v=244">
-  <link rel="stylesheet" href="css/admin.min.css?v=31">
+  <link rel="stylesheet" href="css/admin.min.css?v=32">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 
@@ -205,6 +205,8 @@
                   <div class="admin-nav-grouplabel">Guia do Johrei</div>
                   <div class="admin-nav-item" data-tab="analytics-johrei" onclick="switchTab('analytics-johrei')"><span
                       class="admin-nav-ico">📊</span><span class="admin-nav-txt">Analytics</span></div>
+                  <div class="admin-nav-item" data-tab="guia-antes-depois" onclick="switchTab('guia-antes-depois')"><span
+                      class="admin-nav-ico">⚖️</span><span class="admin-nav-txt">Antes e depois</span></div>
                   <div class="admin-nav-item" data-tab="reports-guia" onclick="switchTab('reports-guia')"><span
                       class="admin-nav-ico">⚠</span><span class="admin-nav-txt">Relatórios</span><span
                       class="tab-badge empty" id="guiaReportsTabBadge">0</span></div>
@@ -885,6 +887,19 @@
               </div>
             </div>
 
+            <!-- Guia: Antes e depois Tab -->
+            <div class="tab-content" id="tab-guia-antes-depois">
+              <div style="margin-bottom:20px;">
+                <h2
+                  style="margin:0 0 4px; font-size:1rem; font-weight:600; color:var(--accent); letter-spacing:1px; text-transform:uppercase;">
+                  Antes e depois — Guia do Johrei</h2>
+                <p id="gad-status" style="font-size:0.85rem; color:var(--text-muted); margin:0;">Carregando…</p>
+              </div>
+              <div id="gad-dashboard">
+                <div class="loading">Carregando dados…</div>
+              </div>
+            </div>
+
             <!-- Reports (Guia) Tab -->
             <div class="tab-content" id="tab-reports-guia">
               <div style="margin-bottom:24px;">
@@ -1202,7 +1217,7 @@
     }
   }
   </script>
-  <script type="module" src="js/admin.js?v=166"></script>
+  <script type="module" src="js/admin.js?v=167"></script>
 </body>
 
 </html>

@@ -442,7 +442,7 @@
       `<button class="highlight-color-btn color-${c}" data-color="${c}" title="${c}"></button>`
     ).join('');
 
-    const reportLabel = lang === 'ja' ? '翻訳エラーを報告' : 'Reportar erro de tradução';
+    const reportLabel = lang === 'ja' ? '翻訳エラーを報告' : 'Reportar erro ou dúvida';
 
     _tooltipEl.innerHTML =
       `<div class="highlight-colors">${colorBtnsHTML}</div>` +
@@ -571,7 +571,7 @@
     ).join('');
 
     const commentPlaceholder = lang === 'ja' ? 'コメントを追加...' : 'Adicionar comentário...';
-    const reportLabel = lang === 'ja' ? '翻訳エラーを報告' : 'Reportar erro de tradução';
+    const reportLabel = lang === 'ja' ? '翻訳エラーを報告' : 'Reportar erro ou dúvida';
 
     _mobileBarEl.innerHTML =
       `<div class="highlight-mobile-bar-content">` +
@@ -2001,7 +2001,7 @@
       const hint = adjusting
         ? (lang === 'ja' ? 'ハンドルをドラッグして範囲を調整' : 'Arraste as alças para ajustar o trecho')
         : (lang === 'ja' ? '文をタップ → ハンドルをドラッグして調整' : 'Toque na frase e arraste as alças para ajustar');
-      const reportLabel = lang === 'ja' ? '翻訳エラーを報告' : 'Reportar erro de tradução';
+      const reportLabel = lang === 'ja' ? '翻訳エラーを報告' : 'Reportar erro ou dúvida';
 
       _tapBarEl = document.createElement('div');
       _tapBarEl.className = 'highlight-taps-bar';

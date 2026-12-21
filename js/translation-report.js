@@ -96,12 +96,17 @@
         </div>
 
         <div class="tr-modal-body">
+          <fieldset class="tr-kind" id="trKind" hidden>
+            <legend class="tr-label">Sobre este trecho</legend>
+            <label><input type="radio" name="trKind" value="error" checked> Parece erro de tradução</label>
+            <label><input type="radio" name="trKind" value="context"> Gostaria de entender melhor este trecho</label>
+          </fieldset>
           <label class="tr-label" for="trSelectedText">
             ${lang === 'ja' ? '選択したテキスト' : 'Trecho selecionado'}
           </label>
           <div class="tr-selected-text" id="trSelectedText" aria-readonly="true"></div>
 
-          <label class="tr-label" for="trDescription">
+          <label class="tr-label" for="trDescription" id="trDescLabel">
             ${lang === 'ja' ? '何が問題ですか？（任意）' : 'O que parece errado? (opcional)'}
           </label>
           <textarea
@@ -120,7 +125,7 @@
           </button>
           <button class="tr-btn-submit" id="trBtnSubmit">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            ${lang === 'ja' ? '送信' : 'Enviar Relatório'}
+            ${lang === 'ja' ? '送信' : 'Enviar'}
           </button>
         </div>
       </div>`;
@@ -134,6 +139,8 @@
     modal.querySelector('#trBtnSubmit').addEventListener('click', _handleSubmit);
     modal.addEventListener('click', (e) => { if (e.target === modal) _closeModal(); });
 
+    modal.querySelector('#trKind').addEventListener('change', _syncKind);
+
     const textarea = modal.querySelector('#trDescription');
     textarea.addEventListener('input', () => {
       document.getElementById('trCharCount').textContent = textarea.value.length;
@@ -142,6 +149,27 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && _modalEl?.classList.contains('tr-open')) _closeModal();
     });
+  }
+
+  // O pedido de explicação vira nota do tradutor, que só existe nos quatro
+  // volumes e no português (não em Poesia nem nos livros de discípulos).
+  function _canAskContext() {
+    const { volId } = _getParams();
+    return _lang() !== 'ja' && /^mioshiec\d/.test(volId || '')
+      && new URLSearchParams(window.location.search).get('pub') !== 'disciples';
+  }
+  function _kind() {
+    if (!_canAskContext()) return 'error';
+    return _modalEl?.querySelector('input[name="trKind"]:checked')?.value || 'error';
+  }
+  function _syncKind() {
+    if (_lang() === 'ja') return;
+    const ask = _kind() === 'context';
+    document.getElementById('trModalTitle').textContent = ask ? 'Pedir explicação do trecho' : 'Reportar Erro de Tradução';
+    document.getElementById('trDescLabel').textContent = ask ? 'O que gostaria de entender? (opcional)' : 'O que parece errado? (opcional)';
+    document.getElementById('trDescription').placeholder = ask
+      ? 'Ex: O que é este costume? Por que ele usa esta palavra?'
+      : 'Ex: Esta palavra parece estranha neste contexto...';
   }
 
   function _openModal(text, context) {
@@ -156,6 +184,10 @@
     if (textEl) textEl.textContent = _pendingReport.text || '';
     if (descEl) { descEl.value = ''; }
     if (countEl) countEl.textContent = '0';
+
+    document.getElementById('trKind').hidden = !_canAskContext();
+    _modalEl.querySelector('input[name="trKind"][value="error"]').checked = true;
+    _syncKind();
 
     _modalEl.classList.add('tr-open');
     setTimeout(() => { document.getElementById('trDescription')?.focus(); }, 50);
@@ -192,6 +224,8 @@
       selected_text: (_pendingReport?.text || '').substring(0, 2000),
       description: description || null
     };
+    const kind = _kind();
+    if (kind !== 'error') payload.kind = kind;
 
     const { error } = await _insertReport(payload);
 
@@ -204,7 +238,7 @@
     } else {
       _closeModal();
       _showToast(
-        lang === 'ja' ? 'ご報告ありがとうございます！' : 'Relatório enviado! Obrigado. 🙏',
+        lang === 'ja' ? 'ご報告ありがとうございます！' : (kind === 'context' ? 'Pedido enviado! Obrigado. 🙏' : 'Relatório enviado! Obrigado. 🙏'),
         'success'
       );
       // Envio confirmado — highlights.js escuta este evento pra descartar o
@@ -213,7 +247,7 @@
     }
 
     btn.disabled = false;
-    const submitLabel = lang === 'ja' ? '送信' : 'Enviar Relatório';
+    const submitLabel = lang === 'ja' ? '送信' : 'Enviar';
     btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> ${submitLabel}`;
   }
 
@@ -360,6 +394,26 @@
         flex-direction: column;
         gap: 10px;
       }
+      .tr-kind {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .tr-kind[hidden] { display: none; }
+      .tr-kind .tr-label { padding: 0; }
+      .tr-kind label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 36px;
+        font-size: 14px;
+        color: var(--text-main, #333);
+        cursor: pointer;
+      }
+      .tr-kind input { width: 16px; height: 16px; margin: 0; flex-shrink: 0; accent-color: var(--accent, #c8a96e); }
       .tr-label {
         display: block;
         font-size: 11.5px;

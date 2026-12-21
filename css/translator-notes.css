@@ -1,0 +1,76 @@
+/* Notas do tradutor no leitor (js/translator-notes.js).
+   Folha própria, como pontos-mapa.css: só o reader.html carrega. */
+.tn-mark {
+  /* Discreto de propósito: quem só quer ler não deve tropeçar nele. */
+  text-decoration: underline dotted color-mix(in srgb, currentColor 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+  cursor: help;
+  border-radius: 2px;
+}
+.tn-mark:hover { text-decoration-color: currentColor; }
+.tn-mark.is-on { background: var(--accent-mid); }
+.tn-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tn-off .tn-mark { text-decoration: none; cursor: inherit; background: none; }
+
+.tn-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  margin: 0 0 20px;
+  font-family: var(--font-ui); font-size: 0.82rem; color: var(--text-muted);
+}
+.tn-toggle {
+  min-height: 36px; padding: 4px 12px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: transparent; color: var(--text-main);
+  font: inherit; cursor: pointer;
+}
+.tn-toggle:hover { border-color: var(--text-muted); }
+.embed-playlist .tn-bar { display: none; }
+
+.tn-pop {
+  position: absolute; z-index: 5001; display: none;
+  width: 360px; max-width: calc(100vw - 16px); box-sizing: border-box;
+  padding: 14px 16px 16px;
+  background: var(--surface); color: var(--text-main);
+  border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  font-family: var(--font-ui); font-size: 0.98rem; line-height: 1.55;
+  text-align: left; overflow-wrap: anywhere;
+}
+.tn-pop.is-visible { display: block; }
+.tn-pop:focus { outline: none; }
+.tn-kicker { font-size: 0.78rem; color: var(--text-muted); padding-right: 32px; }
+.tn-head { margin-top: 2px; font-size: 1.1rem; font-weight: 600; }
+.tn-head [lang="ja"] { font-family: var(--font-serif); }
+.tn-head i { font-weight: 400; color: var(--text-muted); }
+.tn-short { margin-top: 6px; white-space: pre-line; }
+.tn-more { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); white-space: pre-line; }
+.tn-more-btn {
+  margin-top: 8px; min-height: 36px; padding: 4px 0;
+  border: 0; background: none; color: var(--accent);
+  font: inherit; font-weight: 500; cursor: pointer;
+}
+.tn-more-btn:hover { text-decoration: underline; }
+.tn-pop.is-open-more .tn-more { display: block; }
+.tn-pop.is-open-more .tn-more-btn { display: none; }
+.tn-pop [hidden] { display: none; }
+.tn-close {
+  position: absolute; top: 4px; right: 4px; width: 36px; height: 36px;
+  border: 0; border-radius: 50%; background: none; color: var(--text-muted);
+  font-size: 20px; line-height: 1; cursor: pointer;
+}
+.tn-close:hover { color: var(--text-main); }
+
+@media (max-width: 640px) {
+  .tn-pop {
+    position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom));
+    width: auto; max-width: none; max-height: 60vh; overflow-y: auto; font-size: 1.05rem;
+  }
+  .tn-close { width: 44px; height: 44px; }
+  .tn-toggle, .tn-more-btn { min-height: 44px; }
+}
+
+@media print {
+  .tn-bar, .tn-pop { display: none !important; }
+  .tn-mark { text-decoration: none; background: none; }
+}

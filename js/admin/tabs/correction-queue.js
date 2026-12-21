@@ -140,6 +140,11 @@ async function seeInText(b) {
   const el = i => b.closest('.cq-group').querySelector(`.cq-place[data-row="${row.id}"][data-i="${i}"] [data-field]`);
   box.innerHTML = markChanges(t.content_ptbr || t.content_pt, row.items.map((x, i) => ({ ...x, id: i, proposta: el(i)?.value ?? x.proposta, estado: x.estado === 'aberta' && i === me ? 'aceita' : x.estado }))
     .filter(x => x.estado !== 'descartada'), true).html;
+  // A nota que o leitor verá, como está escrita no cartão agora.
+  const nota = row.items[me].nota, field = k => b.closest('.cq-group').querySelector(`[data-n=${k}]`).value.trim();
+  if (field('curta')) box.insertAdjacentHTML('beforeend', `<div class="cq-note"><b lang="ja">${_escHtml(nota.termo)}</b> ${_escHtml(nota.leitura)}
+    <p>${_escHtml(field('curta'))}</p>${field('mais') ? `<details><summary>Ler mais</summary><p>${_escHtml(field('mais'))}</p></details>` : ''}
+    ${nota.ancora ? '' : '<small>A nota fica no primeiro lugar em que a palavra aparece neste Ensinamento.</small>'}</div>`);
   show(true);
   const at = box.querySelector(`[data-ch="${me}"]`);
   if (at) box.scrollTop += at.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;

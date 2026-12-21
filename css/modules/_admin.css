@@ -1390,6 +1390,14 @@
     }
     .cq-place { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
     .cq-pick { font-weight: 600; cursor: pointer; }
+    /* Nota do tradutor na prévia: fica à vista enquanto o texto rola. */
+    .cq-note {
+      position: sticky; bottom: -16px; margin: 16px -20px -16px; padding: 12px 20px;
+      border-top: 1px solid var(--border); background: var(--surface); font-size: .95rem; line-height: 1.55;
+    }
+    .cq-note p { margin: 4px 0 0; white-space: pre-line; }
+    .cq-note summary { margin-top: 6px; color: var(--accent); cursor: pointer; }
+    .cq-note small { color: var(--text-muted); }
     .cq-now { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
     .cq-now del { color: #c4312a; }
     [data-mode="dark"] .cq-now del { color: #ff8a80; }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { toText, review, costUsd, SCHEMA } from '../supabase/functions/claude-review/review.mjs';
+import { toText, review, dictionary, userMessage, costUsd, SCHEMA } from '../supabase/functions/claude-review/review.mjs';
 
 // O package.json é commonjs e o arquivo é módulo de navegador: carrega pelo texto.
 const { locate, applyCorrection } = await import('data:text/javascript,'
@@ -43,6 +43,17 @@ test('separa correções de notas e joga fora as vazias ou iguais', async () => 
   assert.deepEqual(r.items.map(i => [i.tipo, i.estado]), [['correcao', 'aberta'], ['nota', 'aberta']]);
   assert.equal(r.cost, 0.044);
   assert.match(client.last.messages[0].content, /pediu explicação/);
+});
+
+test('termo com verbete aprovado usa o texto aprovado, o mais recente', async () => {
+  const v = (term, short_text, updated_at) => ({ term, reading: 'r', short_text, more_text: '', updated_at });
+  const entries = dictionary([v('甲', 'antigo', '2026-01-01'), v('甲 ', 'aprovado', '2026-02-01'), v('乙', 'outro', '2026-01-01'), v('', 'sem termo', '2026-03-01')]);
+  assert.deepEqual(entries.map(e => e.short_text), ['aprovado', 'outro']);
+  const nota = (termo) => ({ ja: termo, pt: 'p', termo, leitura: 'x', curta: 'do Claude', mais: 'm' });
+  const r = await review(client({ resumo: '', correcoes: [], notas: [nota('甲'), nota('丙')] }), { ja: '甲と丙', pt: 'p', entries });
+  assert.deepEqual(r.items.map(i => [i.curta, !!i.verbete]), [['aprovado', true], ['do Claude', false]]);
+  const msg = userMessage({ ja: '甲と丙', pt: 'p', entries });
+  assert.match(msg, /<verbetes>\n甲\n<\/verbetes>/);
 });
 
 test('recusa e corte viram erro, com o custo junto', async () => {

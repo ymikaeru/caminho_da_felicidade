@@ -164,6 +164,8 @@
                   </div>
                   <div class="admin-nav-item" data-tab="translator-notes" onclick="switchTab('translator-notes')"><span
                       class="admin-nav-ico">📝</span><span class="admin-nav-txt">Notas do Tradutor</span></div>
+                  <div class="admin-nav-item" data-tab="correction-queue" onclick="switchTab('correction-queue')"><span
+                      class="admin-nav-ico">☑️</span><span class="admin-nav-txt">Lista de Correções</span></div>
                   <div class="admin-nav-item" data-tab="findreplace" onclick="switchTab('findreplace')"><span
                       class="admin-nav-ico">✏️</span><span class="admin-nav-txt">Buscar &amp; Substituir</span></div>
                   <div class="admin-nav-item" data-tab="alignment" onclick="switchTab('alignment')"><span
@@ -340,6 +342,17 @@
             </div>
 
             <!-- Notas do Tradutor Tab -->
+            <div class="tab-content" id="tab-correction-queue">
+              <div style="margin-bottom:24px;">
+                <h2
+                  style="margin:0 0 4px; font-size:1rem; font-weight:600; color:var(--accent); letter-spacing:1px; text-transform:uppercase;">
+                  Lista de Correções</h2>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">Ditados e expressões japonesas que a tradução
+                  trocou por outra coisa. Nada muda no site até você aprovar. Ao aprovar, o texto volta ao original e a
+                  explicação entra como nota do tradutor.</p>
+              </div>
+              <div id="cqList"><div class="loading">Carregando a lista...</div></div>
+            </div>
             <div class="tab-content" id="tab-translator-notes">
               <div style="margin-bottom:24px;">
                 <h2

@@ -33,6 +33,7 @@ import './admin/tabs/users-permissions.js?v=9';
 import './admin/tabs/analytics.js?v=28';
 import './admin/tabs/translator-notes.js?v=1';
 import './admin/tabs/claude-review.js?v=1';
+import './admin/tabs/correction-queue.js?v=1';
 import './admin/tabs/translation-review.js?v=10';
 import './admin/tabs/translation-review-guia.js';
 import './admin/tabs/disciples-reports.js?v=2';
@@ -189,6 +190,7 @@ window.switchTab = function (tab, keepDrawerOpen, force) {
   }
   if (tab === 'reports') loadReports();
   if (tab === 'translator-notes') loadTranslatorNotes();
+  if (tab === 'correction-queue') loadCorrectionQueue();
   if (tab === 'reports-omitted') loadOmitidos();
   if (tab === 'reports-disc') loadDisciplesReports();
   if (tab === 'destaques') initHlTab();

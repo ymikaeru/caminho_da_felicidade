@@ -100,7 +100,7 @@ async function loadReview() {
   mine.review = null;
   render();
   const { data, error } = await supabase.from('claude_reviews').select('*')
-    .eq('vol', mine.vol).eq('file', mine.file).eq('topic_idx', idx)
+    .eq('vol', mine.vol).eq('file', mine.file).eq('topic_idx', idx).neq('model', 'lista')
     .order('created_at', { ascending: false }).limit(1);
   if (_cr !== mine || mine.topicIdx !== idx || mine.reading) return;
   if (error) console.warn('[claude-review]', error.message);
@@ -238,6 +238,7 @@ function noteCard(x, i) {
   if (DONE[x.estado]) return closedCard(x, i);
   return `<div class="tn-card" data-i="${i}">
     <div class="tn-card-quote">“${_escHtml(x.pt)}”</div>
+    ${x.verbete ? '<p class="tn-ed-hint">Texto do verbete que você já aprovou para este termo.</p>' : ''}
     <div class="cr-ja" lang="ja">${_escHtml(x.ja)}</div>
     <div class="cr-fields">
       <label class="tn-ed-label">Termo em japonês<input data-field="termo" lang="ja" maxlength="80" value="${_escHtml(x.termo)}"></label>

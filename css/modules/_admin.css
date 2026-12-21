@@ -1318,6 +1318,24 @@
     .cr-foot .cr-warn { margin: 0; }
     @media (max-width: 700px) { .cr-two, .cr-fields { grid-template-columns: 1fr; } }
 
+    /* Lista de correções (js/admin/tabs/correction-queue.js) */
+    .cq-group summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; cursor: pointer; }
+    .cq-group summary::before { content: "▸"; color: var(--text-muted); }
+    .cq-group[open] summary::before { content: "▾"; }
+    .cq-group summary strong { font-size: 1.1rem; }
+    .cq-group summary .tn-status { margin-left: auto; }
+    .cq-group label { display: block; margin-top: 12px; }
+    .cq-group textarea {
+      display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 9px 11px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text);
+      font: inherit; font-size: 1rem; font-weight: 400; line-height: 1.5; resize: vertical;
+    }
+    .cq-place { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .cq-pick { font-weight: 600; cursor: pointer; }
+    .cq-now { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+    .cq-now del { color: #c4312a; }
+    [data-mode="dark"] .cq-now del { color: #ff8a80; }
+
     /* Ações do reporte: à esquerda o trabalho no trecho, à direita o encerramento. */
     .report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
     .report-actions .rc-finish { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }

@@ -1,13 +1,14 @@
 /* Notas do tradutor no leitor (js/translator-notes.js).
    Folha própria, como pontos-mapa.css: só o reader.html carrega. */
 .tn-mark {
-  text-decoration: underline dotted var(--accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.24em;
-  text-decoration-skip-ink: none;
+  /* Discreto de propósito: quem só quer ler não deve tropeçar nele. */
+  text-decoration: underline dotted color-mix(in srgb, currentColor 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
   cursor: help;
   border-radius: 2px;
 }
+.tn-mark:hover { text-decoration-color: currentColor; }
 .tn-mark.is-on { background: var(--accent-mid); }
 .tn-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tn-off .tn-mark { text-decoration: none; cursor: inherit; background: none; }

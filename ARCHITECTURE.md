@@ -261,6 +261,8 @@ Usuário reporta erro por seleção (`translation-report.js`) → `translation_r
 
 **Releitura com o Claude** (`claude_reviews`): botão "Aqui (API)" em Relatórios e "Revisar aqui (API)" em Notas do Tradutor. A Edge Function `claude-review` (Opus 5.5, segredo `ANTHROPIC_API_KEY`, só admin) compara PT e JA e devolve correções e notas sugeridas; o critério e o formato estão em `review.mjs`. A tela (`js/admin/tabs/claude-review.js`) só altera o texto no Storage com as correções que o admin aceitou e salvou. Cada leitura gasta crédito e fica guardada com o custo.
 
+**Lista de Correções** (`js/admin/tabs/correction-queue.js`): correções iguais achadas em vários Ensinamentos, agrupadas por termo, à espera de aprovação. São linhas de `claude_reviews` com `model = 'lista'`, carregadas à parte; a lista em si nunca entra neste repo, que é público. Aprovar troca o trecho no JSON do Storage e cria a nota do tradutor, com o mesmo `group_id` em todos os lugares.
+
 ### 5.5 Analytics
 
 Rastreamento: `access_logs` (dispositivo detectado em `login.js`; o Mapa dos Pontos Vitais grava com `volume='mapa'` e o tipo no prefixo de `file` — `d:` doença, `p:` ponto, `t:` texto —, porque o banco recusa valores novos em `action`; aba própria no admin, fora da aba Geral, e as doenças consultadas nunca aparecem com o nome da pessoa), `reading_positions` (tempo cumulativo + `max_scroll_pct`), `search_logs`, `audio_listens`, `site_events`. ⚠️ "Progresso de Leitura": o **tempo é cumulativo all-time** e **0% lido = sem captura de scroll**, não "não leu". Datas de "Atividade recente" usam o fuso do observador (Japão vê +12 h).

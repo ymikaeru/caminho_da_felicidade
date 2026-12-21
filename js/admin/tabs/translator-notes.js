@@ -592,11 +592,15 @@ async function saveSuggested(s) {
   const taken = _notes.filter(n => n.status !== 'removed' && n.vol === s.vol && n.file === s.file && n.topic_idx === s.topicIdx)
     .map(n => Core.findAnchor(text, { text: n.anchor_text, before: n.anchor_before, after: n.anchor_after })).filter(Boolean);
   const hits = Core.findAll(text, s.text);
-  if (!hits.length) return 'O trecho não foi achado no texto. Crie a nota pela aba Notas do Tradutor.';
+  if (!hits.length) return 'O trecho não está no texto. Se ele faz parte de uma correção desta lista, salve a correção primeiro.';
   const hit = hits.find(h => !taken.some(o => h.start < o.end && h.end > o.start));
   if (!hit) return 'Esse trecho já tem outra nota.';
   const a = Core.makeAnchor(text, hit.start, hit.end);
+  // shared: a mesma nota em vários lugares fica num grupo só (um cartão, uma edição).
+  const twin = s.shared && _notes.find(n => n.status !== 'removed' && n.group_id && n.term === s.term.trim()
+    && n.short_text === s.short_text.trim() && (n.more_text || '') === s.more_text.trim());
   const { data, error } = await supabase.from('translator_notes').insert({
+    ...(twin ? { group_id: twin.group_id } : {}),
     vol: s.vol, file: s.file, topic_idx: s.topicIdx,
     anchor_text: a.text, anchor_before: a.before, anchor_after: a.after,
     term: s.term.trim(), reading: s.reading.trim(), short_text: s.short_text.trim(), more_text: s.more_text.trim(),

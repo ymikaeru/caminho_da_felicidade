@@ -17,7 +17,7 @@
 import { serve } from 'https://deno.land/std@0.192.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
-import { review, toText } from './review.mjs';
+import { dictionary, review, toText } from './review.mjs';
 
 const ALLOWED_ORIGINS = ['https://www.cmu.org.br', 'https://cmu.org.br'];
 
@@ -72,6 +72,11 @@ serve(async (req: Request) => {
       if (data) report = { text: data.selected_text, description: data.description, kind: data.kind };
     }
 
+    const { data: notes, error: notesError } = await db.from('translator_notes')
+      .select('term, reading, short_text, more_text, updated_at').eq('status', 'published').neq('term', '');
+    if (notesError) return json({ error: 'Não foi possível abrir os verbetes aprovados' }, 500);
+    const entries = dictionary(notes);
+
     const enc = new TextEncoder();
     let open = true;
     const body = new ReadableStream({
@@ -88,7 +93,7 @@ serve(async (req: Request) => {
       send({ t: 'ping' });
       const beat = setInterval(() => send({ t: 'ping' }), 10_000);
       try {
-        const r = await review(new Anthropic({ apiKey }), { ja, pt, report });
+        const r = await review(new Anthropic({ apiKey }), { ja, pt, report, entries });
         const { data, error } = await db.from('claude_reviews').insert({
           vol, file, topic_idx: topicIdx, summary: r.summary, items: r.items,
           model: r.model, usage: r.usage, cost_usd: r.cost, created_by: user.id,

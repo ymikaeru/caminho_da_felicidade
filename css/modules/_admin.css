@@ -1292,7 +1292,9 @@
     #crModal { z-index: 9990; }
     .cr-summary { margin: 0 0 6px; font-size: 1rem; line-height: 1.6; }
     .cr-h { margin: 24px 0 10px; font-size: 1rem; }
-    .cr-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+    .cr-again { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 16px; }
+    .cr-pick-model { font-size: .9rem; color: var(--text-muted); }
+    .cr-pick-model select { min-height: 36px; margin-left: 4px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
     .cr-peso { margin-bottom: 8px; font-size: .8rem; font-weight: 600; color: var(--text-muted); }
     .cr-sentido { color: #c4312a; }
     [data-mode="dark"] .cr-sentido { color: #ff8a80; }

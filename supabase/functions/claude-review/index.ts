@@ -17,7 +17,7 @@
 import { serve } from 'https://deno.land/std@0.192.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.23.0';
-import { dictionary, review, toText } from './review.mjs';
+import { MODEL, MODELS, dictionary, review, toText } from './review.mjs';
 
 const ALLOWED_ORIGINS = ['https://www.cmu.org.br', 'https://cmu.org.br'];
 
@@ -53,10 +53,11 @@ serve(async (req: Request) => {
     const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
     if (!apiKey) return json({ error: 'ANTHROPIC_API_KEY não configurada no servidor' }, 500);
 
-    const { vol, file, topicIdx, reportId } = await req.json();
+    const { vol, file, topicIdx, reportId, model = MODEL } = await req.json();
     if (!/^mioshiec\d$/.test(vol || '') || !/^[^/\\]+\.html$/.test(file || '') || !Number.isInteger(topicIdx)) {
       return json({ error: 'Ensinamento inválido' }, 400);
     }
+    if (!Object.hasOwn(MODELS, model)) return json({ error: 'Modelo inválido' }, 400);
 
     const { data: blob, error: dlError } = await db.storage.from('teachings').download(`${vol}/${file}.json`);
     if (dlError || !blob) return json({ error: 'Texto não encontrado' }, 404);
@@ -73,9 +74,11 @@ serve(async (req: Request) => {
     }
 
     const { data: notes, error: notesError } = await db.from('translator_notes')
-      .select('term, reading, short_text, more_text, updated_at').eq('status', 'published').neq('term', '');
+      .select('vol, file, topic_idx, status, term, reading, short_text, more_text, updated_at').neq('status', 'removed').neq('term', '');
     if (notesError) return json({ error: 'Não foi possível abrir os verbetes aprovados' }, 500);
-    const entries = dictionary(notes);
+    const entries = dictionary((notes || []).filter((n: any) => n.status === 'published'));
+    // Rascunho também conta: o termo já foi tratado neste Ensinamento.
+    const noted = [...new Set((notes || []).filter((n: any) => n.vol === vol && n.file === file && n.topic_idx === topicIdx).map((n: any) => n.term.trim()))] as string[];
 
     const enc = new TextEncoder();
     let open = true;
@@ -93,7 +96,7 @@ serve(async (req: Request) => {
       send({ t: 'ping' });
       const beat = setInterval(() => send({ t: 'ping' }), 10_000);
       try {
-        const r = await review(new Anthropic({ apiKey }), { ja, pt, report, entries });
+        const r = await review(new Anthropic({ apiKey }), { ja, pt, report, entries, noted, model });
         const { data, error } = await db.from('claude_reviews').insert({
           vol, file, topic_idx: topicIdx, summary: r.summary, items: r.items,
           model: r.model, usage: r.usage, cost_usd: r.cost, created_by: user.id,

@@ -54,6 +54,13 @@ test('termo com verbete aprovado usa o texto aprovado, o mais recente', async ()
   assert.deepEqual(r.items.map(i => [i.curta, !!i.verbete]), [['aprovado', true], ['do Claude', false]]);
   const msg = userMessage({ ja: '甲と丙', pt: 'p', entries });
   assert.match(msg, /<verbetes>\n甲\n<\/verbetes>/);
+
+  // Termo que já tem nota neste Ensinamento não volta como sugestão.
+  const again = { ja: '甲と丙', pt: 'p', entries, noted: ['甲'] };
+  assert.match(userMessage(again), /<ja_tem_nota>\n甲\n<\/ja_tem_nota>/);
+  assert.doesNotMatch(userMessage(again), /<verbetes>/);
+  const r2 = await review(client({ resumo: '', correcoes: [], notas: [nota('甲'), nota('丙')] }), again);
+  assert.deepEqual(r2.items.map(i => i.termo), ['丙']);
 });
 
 test('recusa e corte viram erro, com o custo junto', async () => {
@@ -61,6 +68,7 @@ test('recusa e corte viram erro, com o custo junto', async () => {
     await assert.rejects(review(client({}, { stop_reason }), { ja: 'a', pt: 'b' }), e => e.cost > 0);
   }
   assert.equal(costUsd(null), 0);
+  assert.equal(costUsd({ input_tokens: 1e6, output_tokens: 1e6 }, 'claude-fable-5-2'), 48);
 });
 
 test('esquema: todo objeto é fechado e exige todos os campos', () => {

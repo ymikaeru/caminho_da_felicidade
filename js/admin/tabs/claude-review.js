@@ -15,6 +15,8 @@ import { locate, applyCorrection } from '../shared/correcao-texto.js';
 const Core = window.TranslatorNotesCore;
 const PESO = { sentido: 'Muda o sentido', perda: 'Algo se perdeu', polimento: 'Polimento' };
 const PESO_ORDER = ['sentido', 'perda', 'polimento'];
+const MODELS = { 'claude-opus-5-5': 'Opus 5.5', 'claude-fable-5-2': 'Fable 5.2 (mais atento, custa umas 4 vezes o Opus)' };
+const modelName = m => (MODELS[m] || m || '').replace(/ \(.*/, '');
 const PROBLEM = {
   ausente: 'Este trecho não está mais no texto.',
   repetido: 'Este trecho aparece mais de uma vez.',
@@ -54,6 +56,16 @@ function build() {
     const field = e.target.dataset.field;
     if (card && field) _cr.review.items[card.dataset.i][field] = e.target.value;
   });
+  m.addEventListener('change', e => {
+    if (e.target.id === 'crModel') _cr.model = e.target.value;
+    if (e.target.id === 'crReading') {
+      const n = accepted().length;
+      if (n && !confirm('Há correções aceitas que ainda não foram salvas no texto. Mudar de leitura mesmo assim?')) { e.target.value = String(_cr.reviews.indexOf(_cr.review)); return; }
+      accepted().forEach(x => { x.estado = 'aberta'; });
+      _cr.review = _cr.reviews[e.target.value];
+      render();
+    }
+  });
   $('crTopic').addEventListener('change', e => { _cr.topicIdx = Number(e.target.value); _cr.report = null; loadReview(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('open')) close(); });
 }
@@ -68,7 +80,7 @@ function close() {
 // opts: { vol, file, topicIdx, report }
 async function openClaudeReview(opts) {
   build();
-  const mine = _cr = { vol: opts.vol, file: Core.normalizeFile(opts.file), topicIdx: Number(opts.topicIdx) || 0, report: opts.report || null, topics: [], review: null, reading: false };
+  const mine = _cr = { vol: opts.vol, file: Core.normalizeFile(opts.file), topicIdx: Number(opts.topicIdx) || 0, report: opts.report || null, topics: [], reviews: [], review: null, model: 'claude-opus-5-5', reading: false };
   $('crWhere').textContent = `${VOL_SHORT[mine.vol] || mine.vol} · ${getFileTitle(mine.vol, mine.file)}`;
   $('crTopic').innerHTML = '';
   $('crFoot').hidden = true;
@@ -98,13 +110,15 @@ async function download({ vol, file }) {
 async function loadReview() {
   const mine = _cr, idx = mine.topicIdx;
   mine.review = null;
+  mine.reviews = [];
   render();
   const { data, error } = await supabase.from('claude_reviews').select('*')
     .eq('vol', mine.vol).eq('file', mine.file).eq('topic_idx', idx).neq('model', 'lista')
-    .order('created_at', { ascending: false }).limit(1);
+    .order('created_at', { ascending: false }).limit(10);
   if (_cr !== mine || mine.topicIdx !== idx || mine.reading) return;
   if (error) console.warn('[claude-review]', error.message);
-  mine.review = data?.[0] || null;
+  mine.reviews = data || [];
+  mine.review = mine.reviews[0] || null;
   if (mine.review) render();
 }
 
@@ -112,7 +126,8 @@ async function loadReview() {
 async function read() {
   const mine = _cr;
   if (mine.reading) return;
-  if (mine.review && !confirm('Ler de novo gasta crédito outra vez. Continuar?')) return;
+  if (mine.review && !confirm(`Ler de novo com o ${modelName(mine.model)} gasta crédito outra vez.${accepted().length ? ' As correções aceitas que ainda não foram salvas no texto voltam a ficar abertas.' : ''} Continuar?`)) return;
+  accepted().forEach(x => { x.estado = 'aberta'; });
   mine.reading = true;
   mine.review = null;
   $('crTopic').disabled = true;
@@ -124,9 +139,11 @@ async function read() {
   }, 1000);
   let failed = '';
   try {
-    mine.review = await callFunction({ vol: mine.vol, file: mine.file, topicIdx: mine.topicIdx, reportId: mine.report?.id || null });
-    logAdminAction('claude_review', { vol: mine.vol, file: mine.file, topic: mine.topicIdx, cost_usd: mine.review.cost_usd });
+    mine.review = await callFunction({ vol: mine.vol, file: mine.file, topicIdx: mine.topicIdx, reportId: mine.report?.id || null, model: mine.model });
+    mine.reviews.unshift(mine.review);
+    logAdminAction('claude_review', { model: mine.model, vol: mine.vol, file: mine.file, topic: mine.topicIdx, cost_usd: mine.review.cost_usd });
   } catch (e) {
+    mine.review = mine.reviews[0] || null;
     failed = e.message + (e.cost ? ` A tentativa custou cerca de ${usd(e.cost)}.` : '');
   }
   clearInterval(clock);
@@ -182,7 +199,7 @@ function render(failed) {
     html += '<p class="tn-ed-hint">Este Ensinamento não tem os dois textos, japonês e português, para comparar.</p>';
   } else if (!review) {
     html += `<p class="tn-ed-hint">O Claude compara o português com o original e sugere correções e notas do tradutor. Nada muda no site sem a sua escolha. Cada leitura gasta crédito da API; o valor aparece no fim.</p>
-      <button type="button" class="editor-btn-save" data-cr="read">Ler este Ensinamento</button>`;
+      <div class="cr-again">${modelPicker('Ler com o')} <button type="button" class="editor-btn-save" data-cr="read">Ler este Ensinamento</button></div>`;
   } else {
     html += results(review);
   }
@@ -193,14 +210,21 @@ function render(failed) {
 
 function fit(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
 
+const modelPicker = label => `<label class="cr-pick-model">${label} <select id="crModel">${Object.entries(MODELS).map(([id, name]) =>
+  `<option value="${id}"${id === _cr.model ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`;
+const whenOf = r => new Date(r.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
 function results(review) {
   const list = review.items.map((x, i) => ({ x, i }));
   const fixes = list.filter(o => o.x.tipo === 'correcao').sort((a, b) => PESO_ORDER.indexOf(a.x.peso) - PESO_ORDER.indexOf(b.x.peso));
   const notes = list.filter(o => o.x.tipo === 'nota');
-  const when = new Date(review.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   return `
     <p class="cr-summary">${_escHtml(review.summary)}</p>
-    <p class="tn-ed-hint">Lido em ${when}, por cerca de ${usd(review.cost_usd)}. <button type="button" class="cr-link" data-cr="read">Ler de novo</button></p>
+    <p class="tn-ed-hint">Lido pelo ${_escHtml(modelName(review.model))} em ${whenOf(review)}, por cerca de ${usd(review.cost_usd)}.</p>
+    ${_cr.reviews.length > 1 ? `<div class="cr-again"><label class="cr-pick-model">Mostrar a leitura do <select id="crReading">${_cr.reviews.map((r, i) =>
+        `<option value="${i}"${r === review ? ' selected' : ''}>${_escHtml(modelName(r.model))}, de ${whenOf(r)}</option>`).join('')}</select></label></div>` : ''}
+    <div class="cr-again">${modelPicker('Fazer outra leitura com o')} <button type="button" class="report-verify-btn" data-cr="read">Ler de novo</button>
+    </div>
     <h3 class="cr-h">Correções (${fixes.length})</h3>
     ${fixes.length ? fixes.map(o => fixCard(o.x, o.i)).join('') : '<p class="tn-ed-hint">Nenhuma correção sugerida.</p>'}
     <h3 class="cr-h">Pontos para aprofundar (${notes.length})</h3>

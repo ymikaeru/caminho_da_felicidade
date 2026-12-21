@@ -38,7 +38,7 @@ function build() {
   m.innerHTML = `
     <div class="editor-card">
       <div class="editor-header">
-        <div><h2 class="editor-title" id="crTitle">Reler com o Claude</h2><div class="tn-where" id="crWhere"></div></div>
+        <div><h2 class="editor-title" id="crTitle">Revisar com o Claude (API)</h2><div class="tn-where" id="crWhere"></div></div>
         <button type="button" class="editor-btn-cancel" data-cr="close">Fechar</button>
       </div>
       <div class="tn-spread">

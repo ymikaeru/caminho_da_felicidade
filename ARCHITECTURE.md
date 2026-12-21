@@ -259,7 +259,7 @@ Usuário reporta erro por seleção (`translation-report.js`) → `translation_r
 
 **Notas do tradutor** (`translator_notes`): trecho sublinhado no PT que abre uma explicação cultural, sem mudar a tradução. Leitor: `translator-notes.js` + `css/translator-notes.css` (observa `#readerContainer`; só `<span>`, nunca texto novo dentro de `.topic-content`, senão os grifos se deslocam). Admin: botão "Criar nota" em Relatórios e aba "Notas do Tradutor" (`js/admin/tabs/translator-notes.js`). A âncora é o trecho mais ~40 caracteres de cada lado, achada pelos dois lados com `translator-notes-core.js`; se o trecho mudar, a nota some e o admin avisa ao editar. A mesma nota em vários Ensinamentos compartilha `group_id`. No reporte, `kind = 'context'` marca quem pediu explicação.
 
-**Releitura com o Claude** (`claude_reviews`): botão "Reler com o Claude" em Relatórios e em Notas do Tradutor. A Edge Function `claude-review` (Opus 5.5, segredo `ANTHROPIC_API_KEY`, só admin) compara PT e JA e devolve correções e notas sugeridas; o critério e o formato estão em `review.mjs`. A tela (`js/admin/tabs/claude-review.js`) só altera o texto no Storage com as correções que o admin aceitou e salvou. Cada leitura gasta crédito e fica guardada com o custo.
+**Releitura com o Claude** (`claude_reviews`): botão "Revisar aqui (API)" em Relatórios e em Notas do Tradutor. A Edge Function `claude-review` (Opus 5.5, segredo `ANTHROPIC_API_KEY`, só admin) compara PT e JA e devolve correções e notas sugeridas; o critério e o formato estão em `review.mjs`. A tela (`js/admin/tabs/claude-review.js`) só altera o texto no Storage com as correções que o admin aceitou e salvou. Cada leitura gasta crédito e fica guardada com o custo.
 
 ### 5.5 Analytics
 

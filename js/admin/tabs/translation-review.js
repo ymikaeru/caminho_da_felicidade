@@ -101,7 +101,7 @@ function buildCard(r, state) {
   };
 
   const editBtn = `<button class="report-verify-btn" style="background:rgba(255,160,0,0.1); color:var(--text); border-color:var(--border);" onclick="openEditorFromReport('${r.id}')" title="Abrir editor já localizando o trecho reportado">✏️ Editar</button>`;
-  const aiBtn = `<button class="report-verify-btn" style="background:rgba(99,102,241,0.1); color:#6366f1; border-color:rgba(99,102,241,0.3);" onclick="suggestTranslationWithAI('${r.id}')" title="Sugerir correção pontual via Claude AI">✨ Claude</button>`;
+  const aiBtn = `<button class="report-verify-btn" style="background:rgba(99,102,241,0.1); color:#6366f1; border-color:rgba(99,102,241,0.3);" onclick="suggestTranslationWithAI('${r.id}')" title="Copia o pedido e abre o claude.ai. Usa o seu plano, sem gastar crédito da API">✨ Revisar no claude.ai</button>`;
   const correctBtn = `<button class="report-verify-btn" style="background:rgba(52,199,89,0.15); color:#1f8a3f; border-color:rgba(52,199,89,0.4);" onclick="markCorrected('${r.id}', this)" title="Marcar correção como aplicada — aguarda revisão para arquivar">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
       Corrigido
@@ -121,7 +121,7 @@ function buildCard(r, state) {
 
   const noteBtn = `<button class="report-verify-btn tn-create" onclick="createNoteFromReport('${r.id}')" title="Criar uma nota do tradutor neste trecho, sem mudar a tradução">📝 Criar nota</button>`;
 
-  const reviewBtn = `<button class="report-verify-btn" onclick="claudeReviewFromReport('${r.id}')" title="O Claude lê o Ensinamento inteiro ao lado do japonês e sugere correções e notas">🔎 Reler com o Claude</button>`;
+  const reviewBtn = `<button class="report-verify-btn" onclick="claudeReviewFromReport('${r.id}')" title="O Claude lê o Ensinamento inteiro ao lado do japonês e sugere correções e notas, aqui mesmo. Gasta crédito da API">🔎 Revisar aqui (API)</button>`;
 
   let actions = '';
   let chip = '';

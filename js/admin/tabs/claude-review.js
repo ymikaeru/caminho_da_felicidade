@@ -63,7 +63,7 @@ function build() {
     if (e.target.id === 'crReading') {
       const n = accepted().length;
       if (n && !confirm('Há correções aceitas que ainda não foram salvas no texto. Mudar de leitura mesmo assim?')) { e.target.value = String(_cr.reviews.indexOf(_cr.review)); return; }
-      accepted().forEach(x => { x.estado = 'aberta'; });
+      [...accepted(), ...queued()].forEach(x => { x.estado = 'aberta'; });
       _cr.review = _cr.reviews[e.target.value];
       _cr.sel = null;
       render();
@@ -143,7 +143,7 @@ async function read() {
   const mine = _cr;
   if (mine.reading) return;
   if (mine.review && !confirm(`Ler de novo com o ${modelName(mine.model)} gasta crédito outra vez.${accepted().length ? ' As correções aceitas que ainda não foram salvas no texto voltam a ficar abertas.' : ''} Continuar?`)) return;
-  accepted().forEach(x => { x.estado = 'aberta'; });
+  [...accepted(), ...queued()].forEach(x => { x.estado = 'aberta'; });
   mine.reading = true;
   mine.sel = null;
   mine.review = null;
@@ -307,7 +307,7 @@ function drawCard(i) {
   el.innerHTML = `<button type="button" class="tx-mini${DONE[x.estado] ? ' is-done' : ''}" data-cr="pick" data-pick="${i}">
       <span class="tx-kind">${x.tipo === 'nota' ? 'Nota do tradutor' : PESO[x.peso] || 'Correção'}${state ? ` · ${state}` : ''}</span>
       <span class="tx-short">${x.tipo === 'nota' ? `<b lang="ja">${_escHtml(x.termo)}</b> ${_escHtml(x.curta)}` : _escHtml(x.proposta)}</span></button>
-    ${x.estado === 'descartada' ? `<div data-i="${i}">${btn('reopen', 'Rever')}</div>` : ''}`;
+    ${BACK[x.estado] ? `<div data-i="${i}">${btn('reopen', BACK[x.estado])}</div>` : ''}`;
 }
 
 // Abre o cartão sem rolar a página: quem clicou não pode perder o lugar.
@@ -354,12 +354,14 @@ function step(d) {
   select(_cr.order[at < 0 ? (d > 0 ? 0 : n - 1) : (at + d + n) % n], true);
 }
 
-const DONE = { descartada: 'Descartada', salva: 'Salva no texto', rascunho: 'Nota salva como rascunho', publicada: 'Nota publicada', jatem: 'Este termo já tem nota aqui' };
+const DONE = { descartada: 'Descartada', salva: 'Salva no texto', rascunho: 'Nota salva como rascunho', publicada: 'Nota publicada', jatem: 'Este termo já tem nota aqui', junto: 'Vai junto ao salvar a correção' };
+// Estados fechados que ainda dá para voltar atrás.
+const BACK = { descartada: 'Rever', junto: 'Desfazer' };
 const btn = (act, label, cls = 'report-verify-btn') => `<button type="button" class="${cls}" data-cr="${act}">${label}</button>`;
 
 function closedCard(x, i) {
   return `<div class="tn-card cr-closed" data-i="${i}"><span>“${_escHtml(x.pt.length > 90 ? x.pt.slice(0, 90) + '…' : x.pt)}”</span>
-    <span class="tn-status">${DONE[x.estado]}</span>${x.estado === 'descartada' ? btn('reopen', 'Rever') : ''}</div>`;
+    <span class="tn-status">${DONE[x.estado]}</span>${BACK[x.estado] ? btn('reopen', BACK[x.estado]) : ''}</div>`;
 }
 
 function fixCard(x, i) {
@@ -399,11 +401,12 @@ function noteCard(x, i) {
 }
 
 const accepted = () => (_cr?.review?.items || []).filter(x => x.estado === 'aceita');
+const queued = () => (_cr?.review?.items || []).filter(x => x.estado === 'junto');
 function foot(msg) {
-  const n = accepted().length, el = $('crFoot');
+  const n = accepted().length, k = queued().length, el = $('crFoot');
   el.hidden = !n && !msg;
-  el.innerHTML = `<span class="${msg?.err ? 'cr-warn' : ''}">${msg ? _escHtml(msg.text) : 'As correções aceitas só entram no texto quando você salvar.'}</span>
-    ${n ? btn('save', n === 1 ? 'Salvar 1 correção no texto' : `Salvar ${n} correções no texto`, 'editor-btn-save') : ''}`;
+  el.innerHTML = `<span class="${msg?.err ? 'cr-warn' : ''}">${msg ? _escHtml(msg.text) : k ? 'As correções aceitas, e as notas que vão com elas, só entram no site quando você salvar.' : 'As correções aceitas só entram no texto quando você salvar.'}</span>
+    ${n ? btn('save', `Salvar ${n === 1 ? '1 correção' : `${n} correções`}${k ? ` e ${k === 1 ? '1 nota' : `${k} notas`}` : ' no texto'}`, 'editor-btn-save') : ''}`;
 }
 
 // Redesenha só um cartão: os outros podem estar com texto em edição.
@@ -420,8 +423,8 @@ function redraw(i) {
 
 async function persist(review = _cr.review) {
   if (!review.id) return;
-  // "aceita" ainda não foi para o texto: guardada como aberta, para não enganar quem reabrir.
-  const items = review.items.map(x => (x.estado === 'aceita' ? { ...x, estado: 'aberta' } : x));
+  // "aceita" e "junto" ainda não foram para o site: guardadas como abertas, para não enganar quem reabrir.
+  const items = review.items.map(({ junto, ...x }) => (['aceita', 'junto'].includes(x.estado) ? { ...x, estado: 'aberta' } : x));
   const { error } = await supabase.from('claude_reviews').update({ items }).eq('id', review.id);
   if (error) console.warn('[claude-review] estado não guardado:', error.message);
 }
@@ -446,19 +449,42 @@ async function onClick(e) {
   if (act === 'publish' || act === 'draft') return saveNote(card, i, act === 'publish' ? 'published' : 'draft');
   x.estado = { accept: 'aceita', undo: 'aberta', reopen: 'aberta', discard: 'descartada' }[act];
   redraw(i);
+  // Sem a correção que traz o trecho, a nota não tem onde entrar.
+  if (act === 'undo') _cr.review.items.forEach((n, j) => {
+    if (n.estado === 'junto' && !hosts(n).some(f => f.estado === 'aceita')) { n.estado = 'aberta'; redraw(j); }
+  });
   foot();
   if (act !== 'accept' && act !== 'undo') persist();
 }
+
+// Correções ainda não salvas que trazem o trecho da nota.
+const hosts = note => _cr.review.items.filter(f => f.tipo === 'correcao' && ['aberta', 'aceita'].includes(f.estado) && f.proposta.includes(note.pt));
+
+const saveSuggested = (cr, x, status) => window.tnSaveSuggested({
+  vol: cr.vol, file: cr.file, topicIdx: cr.topicIdx, topic: cr.topics[cr.topicIdx], text: x.pt,
+  term: x.termo, reading: x.leitura, short_text: x.curta, more_text: x.mais, status, reportId: cr.report?.id || null,
+});
 
 async function saveNote(card, i, status) {
   const mine = _cr, x = mine.review.items[i], review = mine.review;
   const warn = card.querySelector('.cr-warn');
   if (!x.curta.trim()) { warn.hidden = false; warn.textContent = 'Escreva a nota curta.'; return; }
+  // O trecho só existe na sugestão: a nota espera e entra logo depois da correção.
+  const from = plain(ptOf(mine.topics[mine.topicIdx])).includes(x.pt) ? [] : hosts(x);
+  if (from.length) {
+    if (!from.some(f => f.estado === 'aceita')) {
+      warn.hidden = false;
+      warn.textContent = 'Este trecho só existe na correção sugerida ao lado. Aceite a correção, e a nota pode ir junto.';
+      if ($('crSide')) placeCards();
+      return;
+    }
+    x.estado = 'junto';
+    x.junto = status;
+    redraw(i);
+    return foot();
+  }
   card.querySelectorAll('button').forEach(b => { b.disabled = true; });
-  const error = await window.tnSaveSuggested({
-    vol: mine.vol, file: mine.file, topicIdx: mine.topicIdx, topic: mine.topics[mine.topicIdx], text: x.pt,
-    term: x.termo, reading: x.leitura, short_text: x.curta, more_text: x.mais, status, reportId: mine.report?.id || null,
-  });
+  const error = await saveSuggested(mine, x, status);
   if (!error) {
     x.estado = status === 'published' ? 'publicada' : 'rascunho';
     persist(review);
@@ -471,7 +497,7 @@ async function saveNote(card, i, status) {
 }
 
 async function saveFixes(b) {
-  const mine = _cr, review = mine.review, list = accepted();
+  const mine = _cr, review = mine.review, list = accepted(), notes = queued();
   b.disabled = true;
   b.textContent = 'Salvando...';
   const failed = [];
@@ -499,11 +525,24 @@ async function saveFixes(b) {
       logAdminAction('claude_review_apply', { vol: mine.vol, file: mine.file, topic: mine.topicIdx, count: done.length });
     }
     failed.forEach(x => { x.estado = 'aberta'; });
+    const lost = [];
+    let noted = 0;
+    for (const x of notes) {
+      const error = await saveSuggested(mine, x, x.junto).catch(e => e.message);
+      x.estado = error ? 'aberta' : x.junto === 'published' ? 'publicada' : 'rascunho';
+      if (error) lost.push(`A nota “${x.termo}” não entrou: ${error}`);
+      else noted++;
+    }
     await persist(review);
     if (_cr !== mine) return;
     render();
-    const ok = done.length ? `${done.length === 1 ? '1 correção salva' : `${done.length} correções salvas`} no texto.` : '';
-    foot({ text: ok + (failed.length ? ` ${failed.length} não entraram, porque o trecho mudou ou a sugestão está vazia.` : ''), err: !!failed.length });
+    const ok = [
+      done.length ? `${done.length === 1 ? '1 correção salva' : `${done.length} correções salvas`} no texto.` : '',
+      noted ? `${noted === 1 ? '1 nota salva' : `${noted} notas salvas`}.` : '',
+      failed.length ? `${failed.length === 1 ? '1 correção não entrou' : `${failed.length} correções não entraram`}, porque o trecho mudou ou a sugestão está vazia.` : '',
+      ...lost,
+    ];
+    foot({ text: ok.filter(Boolean).join(' '), err: !!(failed.length || lost.length) });
   } catch (e) {
     if (_cr === mine) foot({ text: 'Não foi possível salvar: ' + e.message, err: true });
   }

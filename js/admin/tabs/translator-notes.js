@@ -591,11 +591,14 @@ async function saveSuggested(s) {
   if (!_notes.length) await fetchNotes();
   const text = topicText(s.topic);
   const taken = _notes.filter(n => n.status !== 'removed' && n.vol === s.vol && n.file === s.file && n.topic_idx === s.topicIdx)
-    .map(n => Core.findAnchor(text, { text: n.anchor_text, before: n.anchor_before, after: n.anchor_after })).filter(Boolean);
+    .map(n => ({ n, ...Core.findAnchor(text, { text: n.anchor_text, before: n.anchor_before, after: n.anchor_after }) })).filter(o => o.end);
   const hits = Core.findAll(text, s.text);
   if (!hits.length) return 'O trecho não está no texto. Se ele faz parte de uma correção desta lista, salve a correção primeiro.';
   const hit = hits.find(h => !taken.some(o => h.start < o.end && h.end > o.start));
-  if (!hit) return 'Esse trecho já tem outra nota.';
+  if (!hit) {
+    const { n } = taken.find(o => hits[0].start < o.end && hits[0].end > o.start);
+    return `Esse trecho já tem a nota “${n.term || n.anchor_text}” (${STATUS[n.status].toLowerCase()}). Para mudar o texto dela, use a seção Notas do Tradutor.`;
+  }
   const a = Core.makeAnchor(text, hit.start, hit.end);
   // shared: a mesma nota em vários lugares fica num grupo só (um cartão, uma edição).
   const twin = s.shared && _notes.find(n => n.status !== 'removed' && n.group_id && n.term === s.term.trim()
@@ -613,6 +616,12 @@ async function saveSuggested(s) {
   renderList();
   if (s.reportId) refreshReportChip(s.reportId);
   return null;
+}
+
+// Termos que já têm nota neste Ensinamento (publicada ou rascunho).
+async function notedTerms(vol, file, topicIdx) {
+  if (!_notes.length) await fetchNotes();
+  return new Set(_notes.filter(n => n.status !== 'removed' && n.vol === vol && n.file === file && n.topic_idx === topicIdx).map(n => (n.term || '').trim()));
 }
 
 function closeModal() {
@@ -653,6 +662,7 @@ Object.assign(window, {
   tnNewNote: () => { if ($('tnFile').value) openNoteEditor({ vol: $('tnVol').value, file: $('tnFile').value }); },
   tnReview: () => { if ($('tnFile').value) window.openClaudeReview({ vol: $('tnVol').value, file: $('tnFile').value }); },
   tnSaveSuggested: saveSuggested,
+  tnNotedTerms: notedTerms,
   // Relatórios
   tnFetchNotes: fetchNotes,
   tnReportChip: chipHtml,

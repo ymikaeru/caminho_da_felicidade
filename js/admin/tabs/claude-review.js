@@ -127,6 +127,13 @@ async function loadReview() {
   if (_cr !== mine || mine.topicIdx !== idx || mine.reading) return;
   if (error) console.warn('[claude-review]', error.message);
   mine.reviews = data || [];
+  // Uma leitura antiga pode sugerir nota que foi criada depois dela.
+  const noted = mine.reviews.length ? await window.tnNotedTerms(mine.vol, mine.file, idx).catch(() => new Set()) : new Set();
+  if (_cr !== mine || mine.topicIdx !== idx || mine.reading) return;
+  mine.reviews.forEach(r => r.items.forEach(x => {
+    if (x.tipo !== 'nota' || !['aberta', 'jatem'].includes(x.estado)) return;
+    x.estado = noted.has((x.termo || '').trim()) ? 'jatem' : 'aberta';
+  }));
   mine.review = mine.reviews[0] || null;
   if (mine.review) render();
 }
@@ -347,7 +354,7 @@ function step(d) {
   select(_cr.order[at < 0 ? (d > 0 ? 0 : n - 1) : (at + d + n) % n], true);
 }
 
-const DONE = { descartada: 'Descartada', salva: 'Salva no texto', rascunho: 'Nota salva como rascunho', publicada: 'Nota publicada' };
+const DONE = { descartada: 'Descartada', salva: 'Salva no texto', rascunho: 'Nota salva como rascunho', publicada: 'Nota publicada', jatem: 'Este termo já tem nota aqui' };
 const btn = (act, label, cls = 'report-verify-btn') => `<button type="button" class="${cls}" data-cr="${act}">${label}</button>`;
 
 function closedCard(x, i) {

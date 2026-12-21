@@ -11,7 +11,7 @@ import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../../supabase-config
 import { VOL_SHORT } from '../shared/constants.js';
 import { _escHtml, getFileTitle, logAdminAction } from '../shared/helpers.js';
 import { locate, applyCorrection, markChanges, markFirst } from '../shared/correcao-texto.js?v=2';
-import { FRESH } from '../shared/storage-atual.js';
+import { FRESH, latest } from '../shared/storage-atual.js?v=2';
 
 const Core = window.TranslatorNotesCore;
 const PESO = { sentido: 'Muda o sentido', perda: 'Algo se perdeu', polimento: 'Polimento' };
@@ -118,7 +118,7 @@ async function openClaudeReview(opts) {
 
 const topicsOf = json => json.themes.flatMap(t => t.topics || []);
 async function download({ vol, file }) {
-  const { data, error } = await supabase.storage.from('teachings').download(`${vol}/${file}.json`, undefined, FRESH);
+  const { data, error } = await supabase.storage.from('teachings').download(`${vol}/${file}.json`, latest(), FRESH);
   if (error || !data) throw new Error(error?.message || 'arquivo não encontrado');
   return JSON.parse(await data.text());
 }
@@ -293,9 +293,15 @@ function drawText() {
     else host[i] = fixes.find(f => f.proposta.includes(x.pt))?.id;
   });
   $('crText').innerHTML = html;
+  // Trecho com itálico ou negrito no meio não dá para trocar por aqui, mas dá para mostrar.
+  const ja = squash(plain(_cr.topics[_cr.topicIdx].content));
+  items.forEach((x, i) => {
+    if (host[i] !== undefined || $('crText').querySelector(`[data-ch="${i}"]`)) return;
+    markDom($('crText'), i, [squash(x.estado === 'salva' ? x.proposta : x.pt)], Math.max(0, ja.indexOf(squash(x.ja))) / (ja.length || 1));
+  });
   const pos = {};
   marksIn().forEach((el, n) => {
-    pos[el.dataset.ch] = n;
+    pos[el.dataset.ch] ??= n;
     el.setAttribute('role', 'button');
     el.tabIndex = 0;
   });
@@ -316,28 +322,35 @@ function drawJa() {
   const box = $('crJa'), items = _cr.review.items;
   box.innerHTML = _cr.topics[_cr.topicIdx].content || '';
   const text = $('crText'), total = text.offsetHeight || 1, top = text.getBoundingClientRect().top;
-  const squash = s => String(s || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '');
   items.map((x, i) => ({ i, ja: squash(x.ja) })).sort((a, b) => b.ja.length - a.ja.length).forEach(({ i, ja }) => {
-    const { nodes, text: raw } = Core.collectText(box);
-    let s = '';
-    const map = [];
-    for (let k = 0; k < raw.length; k++) if (squash(raw[k])) { s += raw[k]; map.push(k); }
-    const pieces = [ja, ...ja.split(/…+|\.{3,}/).filter(p => p.length > 3).sort((a, b) => b.length - a.length)];
-    const needle = pieces.find(p => p && s.includes(p));
-    if (!needle) return;
-    const el = markOf(i), want = el ? (el.getBoundingClientRect().top - top) / total : 0;
-    let best = -1;
-    for (let k = s.indexOf(needle); k !== -1; k = s.indexOf(needle, k + 1)) {
-      if (best < 0 || Math.abs(k / s.length - want) < Math.abs(best / s.length - want)) best = k;
-    }
-    const x = items[i], kind = x.tipo === 'nota' ? 'nota' : x.peso;
-    Core.wrapRange(nodes, map[best], map[best + needle.length - 1] + 1, () => {
-      const m = document.createElement('span');
-      m.className = `tx-ch tx-${kind} tx-${x.estado === 'descartada' ? 'descartada' : 'aberta'}`;
-      m.dataset.ch = i;
-      m.setAttribute('role', 'button');
-      return m;
-    });
+    const el = markOf(i);
+    markDom(box, i, [ja, ...ja.split(/…+|\.{3,}/).filter(p => p.length > 3).sort((a, b) => b.length - a.length)],
+      el ? (el.getBoundingClientRect().top - top) / total : 0);
+  });
+}
+
+const squash = s => String(s || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '');
+
+// Grifa no DOM o primeiro dos trechos que existir, mesmo com formatação no meio.
+// want (0 a 1): altura esperada no texto, para escolher quando ele se repete.
+function markDom(box, i, pieces, want) {
+  const { nodes, text } = Core.collectText(box);
+  let s = '';
+  const map = [];
+  for (let k = 0; k < text.length; k++) if (squash(text[k])) { s += text[k]; map.push(k); }
+  const needle = pieces.find(p => p && s.includes(p));
+  if (!needle) return;
+  let best = -1;
+  for (let k = s.indexOf(needle); k !== -1; k = s.indexOf(needle, k + 1)) {
+    if (best < 0 || Math.abs(k / s.length - want) < Math.abs(best / s.length - want)) best = k;
+  }
+  const x = _cr.review.items[i], kind = x.tipo === 'nota' ? 'nota' : x.peso;
+  Core.wrapRange(nodes, map[best], map[best + needle.length - 1] + 1, () => {
+    const m = document.createElement('span');
+    m.className = `tx-ch tx-${kind} tx-${x.estado === 'descartada' ? 'descartada' : 'aberta'}`;
+    m.dataset.ch = i;
+    m.setAttribute('role', 'button');
+    return m;
   });
 }
 
@@ -380,8 +393,8 @@ function syncJa() {
 
 function drawCard(i) {
   const x = _cr.review.items[i], el = $('crSide').querySelector(`[data-card="${i}"]`);
-  if (i === _cr.sel && !DONE[x.estado]) {
-    el.innerHTML = x.tipo === 'nota' ? noteCard(x, i) : fixCard(x, i);
+  if (i === _cr.sel) {
+    el.innerHTML = DONE[x.estado] ? doneCard(x, i) : x.tipo === 'nota' ? noteCard(x, i) : fixCard(x, i);
     el.querySelectorAll('textarea').forEach(fit);
     return;
   }
@@ -455,6 +468,18 @@ const btn = (act, label, cls = 'report-verify-btn') => `<button type="button" cl
 function closedCard(x, i) {
   return `<div class="tn-card cr-closed" data-i="${i}"><span>“${_escHtml(x.pt.length > 90 ? x.pt.slice(0, 90) + '…' : x.pt)}”</span>
     <span class="tn-status">${DONE[x.estado]}</span>${BACK[x.estado] ? btn('reopen', BACK[x.estado]) : ''}</div>`;
+}
+
+// Já resolvida: abre por inteiro, só para ler.
+function doneCard(x, i) {
+  const text = (label, t) => (t ? `<div class="tn-ed-label">${label}</div><div class="cr-text">${_escHtml(t).replace(/\n/g, '<br>')}</div>` : '');
+  const body = x.tipo === 'nota'
+    ? `<div class="tn-card-quote">“${_escHtml(x.pt)}”</div><p class="cr-why"><b lang="ja">${_escHtml(x.termo)}</b> ${_escHtml(x.leitura)}</p>
+      ${text('Nota curta', x.curta)}${text('Ler mais', x.mais)}`
+    : `${text(x.estado === 'salva' ? 'Como era' : 'Como está', x.pt)}${text(x.estado === 'salva' ? 'Como ficou' : 'Sugestão', x.proposta)}
+      <div class="cr-ja" lang="ja">${_escHtml(x.ja)}</div><p class="cr-why">${_escHtml(x.motivo)}</p>`;
+  return `<div class="tn-card" data-i="${i}"><div class="cr-peso">${DONE[x.estado]}</div>${body}
+    <div class="tn-card-actions">${BACK[x.estado] ? btn('reopen', BACK[x.estado]) : ''}${x.tipo === 'nota' ? '' : btn('editor', 'Abrir no editor')}</div></div>`;
 }
 
 function fixCard(x, i) {
@@ -531,13 +556,17 @@ async function onClick(e) {
   if (act === 'close') return close();
   if (act === 'read') return read();
   if (act === 'view') { _cr.view = b.dataset.view; return render(); }
-  if (act === 'pick') return select(Number(b.dataset.pick));
+  if (act === 'pick') {
+    // Só rola se o trecho do cartão estiver fora da vista.
+    const i = Number(b.dataset.pick), m = markOf(i)?.getBoundingClientRect(), v = $('crBody').parentElement.getBoundingClientRect();
+    return select(i, !!m && (m.top < v.top + 60 || m.bottom > v.bottom - 40));
+  }
   if (act === 'prev' || act === 'next') return step(act === 'next' ? 1 : -1);
   if (act === 'save') return saveFixes(b);
   const card = b.closest('[data-i]');
   const i = Number(card.dataset.i), x = _cr.review.items[i];
   if (act === 'editor') {
-    return window.openEditor(_cr.vol, _cr.file, { text: x.pt, lang: 'pt' });
+    return window.openEditor(_cr.vol, _cr.file, { text: x.estado === 'salva' ? x.proposta : x.pt, lang: 'pt' });
   }
   if (act === 'publish' || act === 'draft') return saveNote(card, i, act === 'publish' ? 'published' : 'draft');
   x.estado = { accept: 'aceita', undo: 'aberta', reopen: 'aberta', discard: 'descartada' }[act];

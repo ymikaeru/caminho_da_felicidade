@@ -16,7 +16,7 @@
 import { supabase } from '../../supabase-config.js';
 import { _escHtml, getFileTitle } from '../shared/helpers.js';
 import { allUsers, _myUid, _reportNotes } from '../shared/state.js';
-import { FRESH } from '../shared/storage-atual.js';
+import { FRESH, latest } from '../shared/storage-atual.js?v=2';
 
 let _discReportsLoaded = false;
 let _allDisciplesReports = [];
@@ -434,7 +434,7 @@ async function openDisciplesEditor(reportId) {
 
   let data, error;
   try {
-    ({ data, error } = await supabase.storage.from('teachings').download(`books/${fname}`, undefined, FRESH));
+    ({ data, error } = await supabase.storage.from('teachings').download(`books/${fname}`, latest(), FRESH));
   } catch (e) { _de_setStatus(`Falha de rede: ${_escHtml(e.message)}`, true); return; }
   if (error) { _de_setStatus(`Erro ao baixar books/${_escHtml(fname)}: ${_escHtml(error.message)}`, true); return; }
 

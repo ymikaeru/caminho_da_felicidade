@@ -10,7 +10,7 @@ import { supabase } from '../../supabase-config.js';
 import { VOL_SHORT } from '../shared/constants.js';
 import { _escHtml, getFileTitle, logAdminAction } from '../shared/helpers.js';
 import { locate, applyCorrection, markChanges } from '../shared/correcao-texto.js?v=2';
-import { FRESH } from '../shared/storage-atual.js';
+import { FRESH, latest } from '../shared/storage-atual.js?v=2';
 
 export const LIST_MODEL = 'lista';
 let _rows = [];
@@ -133,7 +133,7 @@ async function seeInText(b) {
   const row = _rows.find(r => String(r.id) === place.dataset.row), me = Number(place.dataset.i);
   b.disabled = true;
   b.textContent = 'Abrindo o texto...';
-  const { data, error } = await supabase.storage.from('teachings').download(`${row.vol}/${row.file}.json`, undefined, FRESH);
+  const { data, error } = await supabase.storage.from('teachings').download(`${row.vol}/${row.file}.json`, latest(), FRESH);
   b.disabled = false;
   const t = !error && data && topicsOf(JSON.parse(await data.text()))[row.topic_idx];
   if (!t) { box.textContent = 'Não foi possível abrir o texto.'; return show(true); }
@@ -149,7 +149,7 @@ async function seeInText(b) {
 async function approveFile(path, list, nota, problems) {
   const name = `${VOL_SHORT[list[0].row.vol] || list[0].row.vol} · ${getFileTitle(list[0].row.vol, list[0].row.file)}`;
   // Sempre a versão atual: o arquivo pode ter sido corrigido depois da busca.
-  const { data, error } = await supabase.storage.from('teachings').download(`${path}.json`, undefined, FRESH);
+  const { data, error } = await supabase.storage.from('teachings').download(`${path}.json`, latest(), FRESH);
   if (error || !data) { problems.push(`${name}: não foi possível abrir o texto.`); return; }
   const json = JSON.parse(await data.text());
   const topics = topicsOf(json), done = [];

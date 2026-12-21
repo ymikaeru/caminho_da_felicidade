@@ -146,7 +146,7 @@ async function _frDownloadJson(path) {
   const { data: authData } = await supabase.auth.getSession();
   const token = authData?.session?.access_token;
   if (!token) throw new Error('Não autenticado');
-  const url = `${SUPABASE_URL}/storage/v1/object/authenticated/teachings/${path}`;
+  const url = `${SUPABASE_URL}/storage/v1/object/authenticated/teachings/${path}?cacheNonce=${crypto.randomUUID()}`;
   const res = await fetch(url, {
     cache: 'no-store',
     headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY }

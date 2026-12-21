@@ -32,7 +32,7 @@ import './admin/tabs/highlights-saved.js?v=4';
 import './admin/tabs/users-permissions.js?v=9';
 import './admin/tabs/analytics.js?v=28';
 import './admin/tabs/translator-notes.js?v=3';
-import './admin/tabs/claude-review.js?v=4';
+import './admin/tabs/claude-review.js?v=5';
 import './admin/tabs/correction-queue.js?v=2';
 import './admin/tabs/translation-review.js?v=11';
 import './admin/tabs/translation-review-guia.js';

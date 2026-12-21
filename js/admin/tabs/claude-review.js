@@ -10,7 +10,8 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../../supabase-config.js';
 import { VOL_SHORT } from '../shared/constants.js';
 import { _escHtml, getFileTitle, logAdminAction } from '../shared/helpers.js';
-import { locate, applyCorrection } from '../shared/correcao-texto.js';
+import { locate, applyCorrection, markChanges, markFirst } from '../shared/correcao-texto.js';
+import { FRESH } from '../shared/storage-atual.js';
 
 const Core = window.TranslatorNotesCore;
 const PESO = { sentido: 'Muda o sentido', perda: 'Algo se perdeu', polimento: 'Polimento' };
@@ -55,6 +56,7 @@ function build() {
     const card = e.target.closest('[data-i]');
     const field = e.target.dataset.field;
     if (card && field) _cr.review.items[card.dataset.i][field] = e.target.value;
+    if (field && $('crSide')) { if (e.target.tagName === 'TEXTAREA') fit(e.target); placeCards(); }
   });
   m.addEventListener('change', e => {
     if (e.target.id === 'crModel') _cr.model = e.target.value;
@@ -63,10 +65,16 @@ function build() {
       if (n && !confirm('Há correções aceitas que ainda não foram salvas no texto. Mudar de leitura mesmo assim?')) { e.target.value = String(_cr.reviews.indexOf(_cr.review)); return; }
       accepted().forEach(x => { x.estado = 'aberta'; });
       _cr.review = _cr.reviews[e.target.value];
+      _cr.sel = null;
       render();
     }
   });
   $('crTopic').addEventListener('change', e => { _cr.topicIdx = Number(e.target.value); _cr.report = null; loadReview(); });
+  m.addEventListener('keydown', e => {
+    const ch = (e.key === 'Enter' || e.key === ' ') && e.target.closest('.tx-ch[role=button]');
+    if (ch) { e.preventDefault(); select(Number(ch.dataset.ch)); }
+  });
+  window.addEventListener('resize', () => { if (_cr?.review && $('crSide')) placeCards(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('open')) close(); });
 }
 
@@ -80,7 +88,7 @@ function close() {
 // opts: { vol, file, topicIdx, report }
 async function openClaudeReview(opts) {
   build();
-  const mine = _cr = { vol: opts.vol, file: Core.normalizeFile(opts.file), topicIdx: Number(opts.topicIdx) || 0, report: opts.report || null, topics: [], reviews: [], review: null, model: 'claude-opus-5-5', reading: false };
+  const mine = _cr = { vol: opts.vol, file: Core.normalizeFile(opts.file), topicIdx: Number(opts.topicIdx) || 0, report: opts.report || null, topics: [], reviews: [], review: null, model: 'claude-opus-5-5', view: 'texto', sel: null, reading: false };
   $('crWhere').textContent = `${VOL_SHORT[mine.vol] || mine.vol} · ${getFileTitle(mine.vol, mine.file)}`;
   $('crTopic').innerHTML = '';
   $('crFoot').hidden = true;
@@ -102,7 +110,7 @@ async function openClaudeReview(opts) {
 
 const topicsOf = json => json.themes.flatMap(t => t.topics || []);
 async function download({ vol, file }) {
-  const { data, error } = await supabase.storage.from('teachings').download(`${vol}/${file}.json`);
+  const { data, error } = await supabase.storage.from('teachings').download(`${vol}/${file}.json`, undefined, FRESH);
   if (error || !data) throw new Error(error?.message || 'arquivo não encontrado');
   return JSON.parse(await data.text());
 }
@@ -110,6 +118,7 @@ async function download({ vol, file }) {
 async function loadReview() {
   const mine = _cr, idx = mine.topicIdx;
   mine.review = null;
+  mine.sel = null;
   mine.reviews = [];
   render();
   const { data, error } = await supabase.from('claude_reviews').select('*')
@@ -129,6 +138,7 @@ async function read() {
   if (mine.review && !confirm(`Ler de novo com o ${modelName(mine.model)} gasta crédito outra vez.${accepted().length ? ' As correções aceitas que ainda não foram salvas no texto voltam a ficar abertas.' : ''} Continuar?`)) return;
   accepted().forEach(x => { x.estado = 'aberta'; });
   mine.reading = true;
+  mine.sel = null;
   mine.review = null;
   $('crTopic').disabled = true;
   render();
@@ -206,6 +216,7 @@ function render(failed) {
   $('crBody').innerHTML = html;
   $('crBody').querySelectorAll('textarea').forEach(fit);
   foot();
+  if ($('crText')) drawText();
 }
 
 function fit(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
@@ -225,10 +236,115 @@ function results(review) {
         `<option value="${i}"${r === review ? ' selected' : ''}>${_escHtml(modelName(r.model))}, de ${whenOf(r)}</option>`).join('')}</select></label></div>` : ''}
     <div class="cr-again">${modelPicker('Fazer outra leitura com o')} <button type="button" class="report-verify-btn" data-cr="read">Ler de novo</button>
     </div>
+    <div class="cr-views" role="group" aria-label="Como ver as sugestões">
+      <button type="button" data-cr="view" data-view="texto" aria-pressed="${_cr.view === 'texto'}">No texto inteiro</button>
+      <button type="button" data-cr="view" data-view="lista" aria-pressed="${_cr.view === 'lista'}">Em lista</button>
+    </div>
+    ${_cr.view === 'texto' ? wholeText() : `
     <h3 class="cr-h">Correções (${fixes.length})</h3>
     ${fixes.length ? fixes.map(o => fixCard(o.x, o.i)).join('') : '<p class="tn-ed-hint">Nenhuma correção sugerida.</p>'}
     <h3 class="cr-h">Pontos para aprofundar (${notes.length})</h3>
-    ${notes.length ? notes.map(o => noteCard(o.x, o.i)).join('') : '<p class="tn-ed-hint">Nenhuma nota sugerida.</p>'}`;
+    ${notes.length ? notes.map(o => noteCard(o.x, o.i)).join('') : '<p class="tn-ed-hint">Nenhuma nota sugerida.</p>'}`}`;
+}
+
+// ── Texto inteiro ────────────────────────────────────────────
+// Como na conferência do Mioshie Zenshu: o Ensinamento inteiro, os trechos com
+// sugestão grifados, e o cartão de cada um ao lado, na altura do trecho.
+function wholeText() {
+  return `<div class="tx-bar">
+      <p class="tn-ed-hint">Clique num trecho grifado para ver a sugestão. O que você aceitar já aparece no texto, mas o site só muda quando você salvar.</p>
+      <span class="tx-nav"><button type="button" class="report-verify-btn" data-cr="prev" aria-label="Sugestão anterior">‹</button>
+      <span id="crCount" aria-live="polite"></span>
+      <button type="button" class="report-verify-btn" data-cr="next" aria-label="Próxima sugestão">›</button></span>
+    </div>
+    <div class="tx-doc"><div class="tx-text" id="crText"></div><div class="tx-side" id="crSide"></div></div>`;
+}
+
+const marksIn = () => [...$('crText').querySelectorAll('.tx-ch')];
+
+function drawText() {
+  const items = _cr.review.items, spread = $('crBody').parentElement, top = spread.scrollTop;
+  const fixes = items.map((x, i) => ({ ...x, id: i })).filter(x => x.tipo === 'correcao');
+  let { html } = markChanges(ptOf(_cr.topics[_cr.topicIdx]), fixes);
+  const host = {};   // nota cujo trecho só existe na sugestão de uma correção: fica ao lado dela
+  items.forEach((x, i) => {
+    if (x.tipo !== 'nota') return;
+    const out = markFirst(html, x.pt, `tx-nota tx-${x.estado}`, i);
+    if (out) html = out;
+    else host[i] = fixes.find(f => f.proposta.includes(x.pt))?.id;
+  });
+  $('crText').innerHTML = html;
+  const pos = {};
+  marksIn().forEach((el, n) => {
+    pos[el.dataset.ch] = n;
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+  });
+  const rank = i => pos[i] ?? (pos[host[i]] !== undefined ? pos[host[i]] + 0.5 : Infinity);
+  _cr.host = host;
+  _cr.order = items.map((_, i) => i).sort((a, b) => rank(a) - rank(b) || a - b);
+  $('crSide').innerHTML = _cr.order.map(i => `<div class="tx-card tx-${items[i].tipo === 'nota' ? 'nota' : items[i].peso}" data-card="${i}"></div>`).join('');
+  _cr.order.forEach(drawCard);
+  select(_cr.sel);
+  spread.scrollTop = top;
+}
+
+function drawCard(i) {
+  const x = _cr.review.items[i], el = $('crSide').querySelector(`[data-card="${i}"]`);
+  if (i === _cr.sel && !DONE[x.estado]) {
+    el.innerHTML = x.tipo === 'nota' ? noteCard(x, i) : fixCard(x, i);
+    el.querySelectorAll('textarea').forEach(fit);
+    return;
+  }
+  const state = x.estado === 'aceita' ? 'Aceita' : DONE[x.estado];
+  el.innerHTML = `<button type="button" class="tx-mini${DONE[x.estado] ? ' is-done' : ''}" data-cr="pick" data-pick="${i}">
+      <span class="tx-kind">${x.tipo === 'nota' ? 'Nota do tradutor' : PESO[x.peso] || 'Correção'}${state ? ` · ${state}` : ''}</span>
+      <span class="tx-short">${x.tipo === 'nota' ? `<b lang="ja">${_escHtml(x.termo)}</b> ${_escHtml(x.curta)}` : _escHtml(x.proposta)}</span></button>
+    ${x.estado === 'descartada' ? `<div data-i="${i}">${btn('reopen', 'Rever')}</div>` : ''}`;
+}
+
+// Abre o cartão sem rolar a página: quem clicou não pode perder o lugar.
+function select(i, follow) {
+  const old = _cr.sel;
+  _cr.sel = i;
+  if (old !== null && old !== i) drawCard(old);
+  if (i !== null) drawCard(i);
+  const at = i === null ? -1 : _cr.order.indexOf(i);
+  $('crSide').querySelectorAll('.tx-card').forEach(c => c.classList.toggle('is-sel', c.dataset.card === String(i)));
+  marksIn().forEach(m => m.classList.toggle('is-sel', m.dataset.ch === String(i)));
+  $('crCount').textContent = _cr.order.length ? `${at < 0 ? '–' : at + 1} de ${_cr.order.length}` : 'Nenhuma sugestão';
+  placeCards();
+  if (follow && i !== null) (markOf(i) || $('crSide').querySelector('.is-sel')).scrollIntoView({ block: 'center' });
+}
+
+const markOf = i => $('crText').querySelector(`[data-ch="${i}"]`) || (_cr.host[i] !== undefined ? $('crText').querySelector(`[data-ch="${_cr.host[i]}"]`) : null);
+
+// Cada cartão na altura do seu trecho; o aberto tem a vez, os outros abrem espaço.
+function placeCards() {
+  const side = $('crSide');
+  if (!side) return;
+  const cards = [...side.children], gap = 10;
+  if (getComputedStyle(side).position === 'sticky') { cards.forEach(c => { c.style.top = ''; }); side.style.minHeight = ''; return; }
+  const base = side.getBoundingClientRect().top;
+  const want = cards.map(c => { const m = markOf(Number(c.dataset.card)); return m ? m.getClientRects()[0].top - base - 6 : Infinity; });
+  const h = cards.map(c => c.offsetHeight), tops = [];
+  const sel = cards.findIndex(c => c.classList.contains('is-sel'));
+  const down = (from, floor) => { for (let k = from; k < cards.length; k++) { tops[k] = Math.max(floor, want[k] === Infinity ? floor : want[k]); floor = tops[k] + h[k] + gap; } };
+  down(0, 0);
+  if (sel > 0 && want[sel] !== Infinity && tops[sel] > want[sel]) {
+    tops[sel] = Math.max(want[sel], h.slice(0, sel).reduce((a, x) => a + x + gap, 0));
+    for (let k = sel - 1; k >= 0; k--) tops[k] = Math.min(tops[k], tops[k + 1] - h[k] - gap);
+    down(sel + 1, tops[sel] + h[sel] + gap);
+  }
+  cards.forEach((c, k) => { c.style.top = `${tops[k]}px`; });
+  side.style.minHeight = cards.length ? `${tops.at(-1) + h.at(-1)}px` : '';
+}
+
+function step(d) {
+  const n = _cr.order.length;
+  if (!n) return;
+  const at = _cr.order.indexOf(_cr.sel);
+  select(_cr.order[at < 0 ? (d > 0 ? 0 : n - 1) : (at + d + n) % n], true);
 }
 
 const DONE = { descartada: 'Descartada', salva: 'Salva no texto', rascunho: 'Nota salva como rascunho', publicada: 'Nota publicada' };
@@ -285,6 +401,7 @@ function foot(msg) {
 
 // Redesenha só um cartão: os outros podem estar com texto em edição.
 function redraw(i) {
+  if (_cr.view === 'texto') return drawText();
   const old = $('crBody').querySelector(`[data-i="${i}"]`);
   const x = _cr.review.items[i];
   const box = document.createElement('div');
@@ -303,11 +420,16 @@ async function persist(review = _cr.review) {
 }
 
 async function onClick(e) {
+  const ch = e.target.closest('.tx-ch[role=button]');
+  if (ch) return select(Number(ch.dataset.ch));
   const b = e.target.closest('[data-cr]');
   if (!b) return;
   const act = b.dataset.cr;
   if (act === 'close') return close();
   if (act === 'read') return read();
+  if (act === 'view') { _cr.view = b.dataset.view; return render(); }
+  if (act === 'pick') return select(Number(b.dataset.pick));
+  if (act === 'prev' || act === 'next') return step(act === 'next' ? 1 : -1);
   if (act === 'save') return saveFixes(b);
   const card = b.closest('[data-i]');
   const i = Number(card.dataset.i), x = _cr.review.items[i];

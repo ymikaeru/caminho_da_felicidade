@@ -14,6 +14,7 @@
 // ============================================================
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../../supabase-config.js';
 import { _escHtml } from '../shared/helpers.js';
+import { FRESH } from '../shared/storage-atual.js';
 
 let _guiaReportsLoaded = false;
 let _allGuiaReports = [];
@@ -439,7 +440,7 @@ async function openGuiaEditor(reportId) {
 
   let data, error;
   try {
-    ({ data, error } = await supabase.storage.from('guia-data').download(filename));
+    ({ data, error } = await supabase.storage.from('guia-data').download(filename, undefined, FRESH));
   } catch (e) {
     _ge_setStatus(`Falha de rede: ${_escHtml(e.message)}`, true);
     return;

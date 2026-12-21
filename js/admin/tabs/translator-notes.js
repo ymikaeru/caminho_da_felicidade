@@ -10,6 +10,7 @@ import { supabase } from '../../supabase-config.js';
 import { volumeCategories } from '../shared/state.js';
 import { VOLUMES, VOL_SHORT } from '../shared/constants.js';
 import { _escHtml, getFileTitle, logAdminAction } from '../shared/helpers.js';
+import { FRESH } from '../shared/storage-atual.js';
 
 const Core = window.TranslatorNotesCore;
 const STATUS = { draft: 'Rascunho', published: 'Publicada', removed: 'Retirada' };
@@ -255,7 +256,7 @@ async function openNoteEditor(opts) {
   $('tnModal').classList.add('open');
 
   const [file] = await Promise.all([
-    supabase.storage.from('teachings').download(`${_ed.vol}/${_ed.file}.json`),
+    supabase.storage.from('teachings').download(`${_ed.vol}/${_ed.file}.json`, undefined, FRESH),
     _notes.length ? null : fetchNotes(),
   ]);
   if (_ed !== mine) return;             // fechou ou abriu outra enquanto baixava
@@ -540,7 +541,7 @@ async function applySpread(status) {
       const [path, items] = job;
       let topics = null;
       try {
-        const { data } = await supabase.storage.from('teachings').download(path + '.json');
+        const { data } = await supabase.storage.from('teachings').download(path + '.json', undefined, FRESH);
         topics = JSON.parse(await data.text()).themes.flatMap(t => t.topics || []);
       } catch (_) { }
       for (const x of items) {

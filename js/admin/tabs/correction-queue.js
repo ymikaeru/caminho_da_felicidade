@@ -9,7 +9,8 @@
 import { supabase } from '../../supabase-config.js';
 import { VOL_SHORT } from '../shared/constants.js';
 import { _escHtml, getFileTitle, logAdminAction } from '../shared/helpers.js';
-import { locate, applyCorrection } from '../shared/correcao-texto.js';
+import { locate, applyCorrection, markChanges } from '../shared/correcao-texto.js';
+import { FRESH } from '../shared/storage-atual.js';
 
 export const LIST_MODEL = 'lista';
 let _rows = [];
@@ -70,6 +71,8 @@ function place({ row, i, x }) {
     <div class="cr-ja" lang="ja">${_escHtml(x.ja)}</div>
     <p class="cq-now">…${_escHtml(x.antes)}<del>${_escHtml(x.pt)}</del>${_escHtml(x.depois)}…</p>
     <label class="tn-ed-label">No lugar do trecho riscado<textarea data-field="proposta" rows="1">${_escHtml(x.proposta)}</textarea></label>
+    <button type="button" class="report-verify-btn cq-see" data-cq="see" aria-expanded="false">Ver no texto inteiro</button>
+    <div class="tx-box" tabindex="0" hidden></div>
   </div>`;
 }
 
@@ -82,6 +85,7 @@ async function saveRow(row) {
 async function onClick(e) {
   const b = e.target.closest('[data-cq]');
   if (!b || _busy) return;
+  if (b.dataset.cq === 'see') return seeInText(b);
   const el = b.closest('.cq-group'), term = el.dataset.term, warn = el.querySelector('.cr-warn');
   const picked = [...el.querySelectorAll('.cq-place')].filter(p => p.querySelector('input').checked).map(p => {
     const row = _rows.find(r => String(r.id) === p.dataset.row);
@@ -120,10 +124,32 @@ async function onClick(e) {
   }
 }
 
+// Mostra o Ensinamento inteiro embaixo do trecho, com esta mudança e as outras
+// que ainda esperam aprovação no mesmo texto.
+async function seeInText(b) {
+  const place = b.closest('.cq-place'), box = place.querySelector('.tx-box');
+  const show = on => { box.hidden = !on; b.setAttribute('aria-expanded', String(on)); b.textContent = on ? 'Esconder o texto' : 'Ver no texto inteiro'; };
+  if (!box.hidden) return show(false);
+  const row = _rows.find(r => String(r.id) === place.dataset.row), me = Number(place.dataset.i);
+  b.disabled = true;
+  b.textContent = 'Abrindo o texto...';
+  const { data, error } = await supabase.storage.from('teachings').download(`${row.vol}/${row.file}.json`, undefined, FRESH);
+  b.disabled = false;
+  const t = !error && data && topicsOf(JSON.parse(await data.text()))[row.topic_idx];
+  if (!t) { box.textContent = 'Não foi possível abrir o texto.'; return show(true); }
+  const el = i => b.closest('.cq-group').querySelector(`.cq-place[data-row="${row.id}"][data-i="${i}"] [data-field]`);
+  box.innerHTML = markChanges(t.content_ptbr || t.content_pt, row.items.map((x, i) => ({ ...x, id: i, proposta: el(i)?.value ?? x.proposta, estado: x.estado === 'aberta' && i === me ? 'aceita' : x.estado }))
+    .filter(x => x.estado !== 'descartada'), true).html;
+  show(true);
+  const at = box.querySelector(`[data-ch="${me}"]`);
+  if (at) box.scrollTop += at.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
+  else box.insertAdjacentHTML('afterbegin', '<p class="cr-warn">Este trecho mudou e não foi achado no texto.</p>');
+}
+
 async function approveFile(path, list, nota, problems) {
   const name = `${VOL_SHORT[list[0].row.vol] || list[0].row.vol} · ${getFileTitle(list[0].row.vol, list[0].row.file)}`;
   // Sempre a versão atual: o arquivo pode ter sido corrigido depois da busca.
-  const { data, error } = await supabase.storage.from('teachings').download(`${path}.json`);
+  const { data, error } = await supabase.storage.from('teachings').download(`${path}.json`, undefined, FRESH);
   if (error || !data) { problems.push(`${name}: não foi possível abrir o texto.`); return; }
   const json = JSON.parse(await data.text());
   const topics = topicsOf(json), done = [];

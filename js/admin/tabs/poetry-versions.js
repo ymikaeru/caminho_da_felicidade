@@ -16,6 +16,7 @@
 import { _escHtml, logAdminAction } from '../shared/helpers.js';
 import { supabase } from '../../supabase-config.js';
 import { _myUid, allUsers } from '../shared/state.js';
+import { FRESH } from '../shared/storage-atual.js';
 
 const BUCKET = 'teachings';
 const PAGE_SIZE = 25;
@@ -150,7 +151,7 @@ function _clearPendingEdits() {
 // ─── Storage I/O ─────────────────────────────────────────────
 async function _loadFromStorage() {
   const cfg = _currentConfig();
-  const { data, error } = await supabase.storage.from(BUCKET).download(cfg.storagePath);
+  const { data, error } = await supabase.storage.from(BUCKET).download(cfg.storagePath, undefined, FRESH);
   if (!error) {
     const text = await data.text();
     return JSON.parse(text);

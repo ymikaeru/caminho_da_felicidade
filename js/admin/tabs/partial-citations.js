@@ -25,6 +25,7 @@
 // ============================================================
 import { _escHtml } from '../shared/helpers.js';
 import { supabase } from '../../supabase-config.js';
+import { FRESH } from '../shared/storage-atual.js';
 
 const BUCKET = 'teachings';
 const STORAGE_PATH = 'data/manual_citation_links.json';
@@ -121,7 +122,7 @@ async function _fetchTargetTopic(vol, file) {
   const cacheKey = `${vol}/${file}`;
   if (_targetFileCache.has(cacheKey)) return _targetFileCache.get(cacheKey);
   try {
-    const { data, error } = await supabase.storage.from(BUCKET).download(`${vol}/${file}.json`);
+    const { data, error } = await supabase.storage.from(BUCKET).download(`${vol}/${file}.json`, undefined, FRESH);
     if (error) return null;
     const json = JSON.parse(await data.text());
     _targetFileCache.set(cacheKey, json);
@@ -847,7 +848,7 @@ async function _openCompareModal(sourceItem, targetParsed, related = []) {
 // ─── Storage I/O ────────────────────────────────────────────
 async function _loadIndex() {
   // 1) tenta Storage (deploy ativo)
-  const { data, error } = await supabase.storage.from(BUCKET).download(INDEX_PATH);
+  const { data, error } = await supabase.storage.from(BUCKET).download(INDEX_PATH, undefined, FRESH);
   if (!error) {
     const txt = await data.text();
     return JSON.parse(txt);
@@ -859,7 +860,7 @@ async function _loadIndex() {
 }
 
 async function _loadManual() {
-  const { data, error } = await supabase.storage.from(BUCKET).download(STORAGE_PATH);
+  const { data, error } = await supabase.storage.from(BUCKET).download(STORAGE_PATH, undefined, FRESH);
   if (!error) {
     const txt = await data.text();
     return JSON.parse(txt);

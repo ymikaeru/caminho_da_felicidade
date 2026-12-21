@@ -7,6 +7,7 @@ import { supabase } from '../../supabase-config.js';
 import { _escHtml, logAdminAction, getFileTitle } from '../shared/helpers.js';
 import { VOLUMES, VOL_SHORT } from '../shared/constants.js';
 import { allUsers, volumeCategories, _myUid, _reportNotes } from '../shared/state.js';
+import { FRESH } from '../shared/storage-atual.js';
 
 let _reportsLoaded = false;
 let _allReports = [];
@@ -1410,7 +1411,7 @@ async function openEditor(vol, file, reportHighlight = null) {
   modal.classList.add('open');
 
   try {
-    let { data, error } = await supabase.storage.from('teachings').download(`${vol}/${_currentEditFile}`);
+    let { data, error } = await supabase.storage.from('teachings').download(`${vol}/${_currentEditFile}`, undefined, FRESH);
     // Fallback "Object not found": alguns reports antigos guardaram só o slug
     // (ex.: file="enzui" vindo de deep-link #v2/enzui), gerando "enzui.json",
     // que não existe — o objeto real é "enzui.html.json". Insere ".html" antes
@@ -1418,7 +1419,7 @@ async function openEditor(vol, file, reportHighlight = null) {
     // reusa _currentEditFile no upload).
     if (error && !_currentEditFile.endsWith('.html.json')) {
       const alt = _currentEditFile.replace(/\.json$/i, '.html.json');
-      const retry = await supabase.storage.from('teachings').download(`${vol}/${alt}`);
+      const retry = await supabase.storage.from('teachings').download(`${vol}/${alt}`, undefined, FRESH);
       if (!retry.error && retry.data) {
         _currentEditFile = alt;
         subtitle.textContent = `${vol}/${alt}`;

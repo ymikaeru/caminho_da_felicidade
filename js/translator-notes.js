@@ -43,6 +43,8 @@
     return window._supabaseClient;
   }
 
+  window.TranslatorNotesPage = { page, client };   // usado por reader-reviewed.js
+
   function fetchNotes(vol, file) {
     const key = `${vol}/${file}`;
     if (!cache.has(key)) {

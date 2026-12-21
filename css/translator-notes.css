@@ -74,3 +74,19 @@
   .tn-bar, .tn-pop { display: none !important; }
   .tn-mark { text-decoration: none; background: none; }
 }
+
+/* Selo de texto revisado (js/reader-reviewed.js), só para administradores. */
+.rev-badge {
+  display: block; width: fit-content; max-width: 100%; box-sizing: border-box;
+  margin: 0 0 14px; padding: 3px 10px;
+  border: 1px dashed var(--border); border-radius: 999px;
+  font-family: var(--font-ui); font-size: 0.8rem; font-weight: 400; line-height: 1.5; color: var(--text-muted);
+  user-select: none;
+}
+.rev-badge::before { content: attr(data-text); }
+.rev-badge.is-done { border-style: solid; }
+.rev-badge.is-done::before { content: '✓ ' attr(data-text); }
+.rev-toc::after { content: '○'; margin-left: auto; padding-left: 6px; font-size: 0.75rem; color: var(--text-muted); }
+.rev-toc.is-done::after { content: '✓'; }
+.embed-playlist .rev-badge { display: none; }
+@media print { .rev-badge { display: none; } }

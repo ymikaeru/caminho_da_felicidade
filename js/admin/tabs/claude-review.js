@@ -10,7 +10,7 @@
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../../supabase-config.js';
 import { VOL_SHORT } from '../shared/constants.js';
 import { _escHtml, getFileTitle, logAdminAction } from '../shared/helpers.js';
-import { locate, applyCorrection, markChanges, markFirst } from '../shared/correcao-texto.js';
+import { locate, applyCorrection, markChanges, markFirst } from '../shared/correcao-texto.js?v=2';
 import { FRESH } from '../shared/storage-atual.js';
 
 const Core = window.TranslatorNotesCore;

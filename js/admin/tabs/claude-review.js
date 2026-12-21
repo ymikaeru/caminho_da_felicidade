@@ -60,6 +60,11 @@ function build() {
   });
   m.addEventListener('change', e => {
     if (e.target.id === 'crModel') _cr.model = e.target.value;
+    if (e.target.id === 'crJaOn') {
+      try { localStorage.setItem(JA_KEY, e.target.checked ? '1' : '0'); } catch (_) { }
+      $('crText').parentElement.classList.toggle('has-ja', e.target.checked);
+      drawText();
+    }
     if (e.target.id === 'crReading') {
       const n = accepted().length;
       if (n && !confirm('Há correções aceitas que ainda não foram salvas no texto. Mudar de leitura mesmo assim?')) { e.target.value = String(_cr.reviews.indexOf(_cr.review)); return; }
@@ -73,8 +78,11 @@ function build() {
   m.addEventListener('keydown', e => {
     const ch = (e.key === 'Enter' || e.key === ' ') && e.target.closest('.tx-ch[role=button]');
     if (ch) { e.preventDefault(); select(Number(ch.dataset.ch)); }
+    // J e K, como na conferência do Zenshu.
+    if ($('crSide') && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && /^[jk]$/i.test(e.key)) step(e.key.toLowerCase() === 'j' ? 1 : -1);
   });
-  window.addEventListener('resize', () => { if (_cr?.review && $('crSide')) placeCards(); });
+  window.addEventListener('resize', () => { if (_cr?.review && $('crSide')) { placeCards(); syncJa(); } });
+  $('crBody').parentElement.addEventListener('scroll', syncJa, { passive: true });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('open')) close(); });
 }
 
@@ -260,12 +268,16 @@ function results(review) {
 function wholeText() {
   return `<div class="tx-bar">
       <p class="tn-ed-hint">Clique num trecho grifado para ver a sugestão. O que você aceitar já aparece no texto, mas o site só muda quando você salvar.</p>
-      <span class="tx-nav"><button type="button" class="report-verify-btn" data-cr="prev" aria-label="Sugestão anterior">‹</button>
+      <label class="tx-ja-on"><input type="checkbox" id="crJaOn"${jaOn() ? ' checked' : ''}> Japonês ao lado</label>
+      <span class="tx-nav"><button type="button" class="report-verify-btn" data-cr="prev" title="Atalho: K">‹ Anterior</button>
       <span id="crCount" aria-live="polite"></span>
-      <button type="button" class="report-verify-btn" data-cr="next" aria-label="Próxima sugestão">›</button></span>
+      <button type="button" class="editor-btn-save" data-cr="next" title="Atalho: J">Próxima ›</button></span>
     </div>
-    <div class="tx-doc"><div class="tx-text" id="crText"></div><div class="tx-side" id="crSide"></div></div>`;
+    <div class="tx-doc${jaOn() ? ' has-ja' : ''}"><div class="tx-ja" lang="ja"><div id="crJa"></div></div><div class="tx-text" id="crText"></div><div class="tx-side" id="crSide"></div></div>`;
 }
+
+const JA_KEY = 'cr_japones';
+const jaOn = () => localStorage.getItem(JA_KEY) !== '0';
 
 const marksIn = () => [...$('crText').querySelectorAll('.tx-ch')];
 
@@ -292,8 +304,78 @@ function drawText() {
   _cr.order = items.map((_, i) => i).sort((a, b) => rank(a) - rank(b) || a - b);
   $('crSide').innerHTML = _cr.order.map(i => `<div class="tx-card tx-${items[i].tipo === 'nota' ? 'nota' : items[i].peso}" data-card="${i}"></div>`).join('');
   _cr.order.forEach(drawCard);
+  drawJa();
   select(_cr.sel);
   spread.scrollTop = top;
+}
+
+// ── Japonês ao lado ──────────────────────────────────────────
+// O original com o trecho de cada sugestão grifado. Quando o termo aparece mais
+// de uma vez, vale o que está na mesma altura do trecho português.
+function drawJa() {
+  const box = $('crJa'), items = _cr.review.items;
+  box.innerHTML = _cr.topics[_cr.topicIdx].content || '';
+  const text = $('crText'), total = text.offsetHeight || 1, top = text.getBoundingClientRect().top;
+  const squash = s => String(s || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '');
+  items.map((x, i) => ({ i, ja: squash(x.ja) })).sort((a, b) => b.ja.length - a.ja.length).forEach(({ i, ja }) => {
+    const { nodes, text: raw } = Core.collectText(box);
+    let s = '';
+    const map = [];
+    for (let k = 0; k < raw.length; k++) if (squash(raw[k])) { s += raw[k]; map.push(k); }
+    const pieces = [ja, ...ja.split(/…+|\.{3,}/).filter(p => p.length > 3).sort((a, b) => b.length - a.length)];
+    const needle = pieces.find(p => p && s.includes(p));
+    if (!needle) return;
+    const el = markOf(i), want = el ? (el.getBoundingClientRect().top - top) / total : 0;
+    let best = -1;
+    for (let k = s.indexOf(needle); k !== -1; k = s.indexOf(needle, k + 1)) {
+      if (best < 0 || Math.abs(k / s.length - want) < Math.abs(best / s.length - want)) best = k;
+    }
+    const x = items[i], kind = x.tipo === 'nota' ? 'nota' : x.peso;
+    Core.wrapRange(nodes, map[best], map[best + needle.length - 1] + 1, () => {
+      const m = document.createElement('span');
+      m.className = `tx-ch tx-${kind} tx-${x.estado === 'descartada' ? 'descartada' : 'aberta'}`;
+      m.dataset.ch = i;
+      m.setAttribute('role', 'button');
+      return m;
+    });
+  });
+}
+
+// Pares de alturas (português, japonês): os trechos grifados amarram um texto ao outro.
+function measureJa() {
+  const ja = $('crJa'), text = $('crText');
+  if (!ja || !ja.offsetParent) { _cr.ties = null; return; }
+  const bar = $('crBody').querySelector('.tx-bar').offsetHeight;
+  ja.parentElement.style.top = `${bar - 16}px`;   // 16 = respiro do .tn-spread
+  ja.parentElement.style.height = `${$('crBody').parentElement.clientHeight - bar}px`;
+  const jaTop = ja.getBoundingClientRect().top, ptTop = text.getBoundingClientRect().top;
+  const all = _cr.order.map(i => {
+    const p = markOf(i), j = ja.querySelector(`[data-ch="${i}"]`);
+    return p && j ? { i, pt: p.getClientRects()[0].top - ptTop, ja: j.getClientRects()[0].top - jaTop } : null;
+  }).filter(Boolean);
+  const sel = all.find(t => t.i === _cr.sel);
+  const ties = [{ pt: 0, ja: 0 }];
+  for (const t of all) {
+    const last = ties.at(-1);
+    if (sel && t !== sel && (t.pt < sel.pt ? t.ja > sel.ja : t.ja < sel.ja)) continue;
+    if (t.pt > last.pt && t.ja >= last.ja) ties.push(t);
+    else if (t === sel) { while (ties.length > 1 && ties.at(-1).pt >= t.pt) ties.pop(); ties.push(t); }
+  }
+  ties.push({ pt: Math.max(text.offsetHeight, ties.at(-1).pt + 1), ja: Math.max(ja.offsetHeight, ties.at(-1).ja) });
+  _cr.ties = ties;
+}
+
+// O japonês acompanha a rolagem do português, com o trecho aberto na mesma altura.
+function syncJa() {
+  const ties = _cr?.ties, ja = $('crJa');
+  if (!ties || !ja) return;
+  const pane = ja.parentElement.getBoundingClientRect(), text = $('crText').getBoundingClientRect();
+  const mark = _cr.sel === null ? null : markOf(_cr.sel)?.getClientRects()[0];
+  const line = mark && mark.top >= pane.top && mark.top <= pane.bottom - 20 ? mark.top : pane.top + pane.height * 0.3;
+  const y = Math.max(0, line - text.top);
+  const k = Math.max(1, ties.findIndex(t => t.pt >= y)), a = ties[k - 1], b = ties[k] || ties.at(-1);
+  const jaY = b.pt > a.pt ? a.ja + (b.ja - a.ja) * Math.min(1, (y - a.pt) / (b.pt - a.pt)) : a.ja;
+  ja.style.transform = `translateY(${Math.round(line - pane.top - jaY)}px)`;
 }
 
 function drawCard(i) {
@@ -318,10 +400,20 @@ function select(i, follow) {
   if (i !== null) drawCard(i);
   const at = i === null ? -1 : _cr.order.indexOf(i);
   $('crSide').querySelectorAll('.tx-card').forEach(c => c.classList.toggle('is-sel', c.dataset.card === String(i)));
-  marksIn().forEach(m => m.classList.toggle('is-sel', m.dataset.ch === String(i)));
+  $('crSide').querySelectorAll('.is-sel textarea').forEach(fit);   // em tela estreita o cartão só aparece agora
+  const here = i === null ? null : markOf(i);   // a nota sem trecho próprio realça a correção que a traz
+  marksIn().forEach(m => m.classList.toggle('is-sel', !!here && m.dataset.ch === here.dataset.ch));
+  $('crJa').querySelectorAll('.tx-ch').forEach(m => m.classList.toggle('is-sel', m.dataset.ch === String(i)));
   $('crCount').textContent = _cr.order.length ? `${at < 0 ? '–' : at + 1} de ${_cr.order.length}` : 'Nenhuma sugestão';
   placeCards();
-  if (follow && i !== null) (markOf(i) || $('crSide').querySelector('.is-sel')).scrollIntoView({ block: 'center' });
+  if (follow && i !== null) {
+    // Perto do alto, para o cartão aberto caber abaixo.
+    const spread = $('crBody').parentElement, el = markOf(i) || $('crSide').querySelector('.is-sel');
+    spread.scrollTop += el.getBoundingClientRect().top - $('crBody').querySelector('.tx-bar').getBoundingClientRect().bottom - 70;
+    // A barra só fica presa no alto depois de rolar: acerta com ela já no lugar.
+    spread.scrollTop += el.getBoundingClientRect().top - $('crBody').querySelector('.tx-bar').getBoundingClientRect().bottom - 70;
+  }
+  syncJa();
 }
 
 const markOf = i => $('crText').querySelector(`[data-ch="${i}"]`) || (_cr.host[i] !== undefined ? $('crText').querySelector(`[data-ch="${_cr.host[i]}"]`) : null);
@@ -330,6 +422,7 @@ const markOf = i => $('crText').querySelector(`[data-ch="${i}"]`) || (_cr.host[i
 function placeCards() {
   const side = $('crSide');
   if (!side) return;
+  measureJa();
   const cards = [...side.children], gap = 10;
   if (getComputedStyle(side).position === 'sticky') { cards.forEach(c => { c.style.top = ''; }); side.style.minHeight = ''; return; }
   const base = side.getBoundingClientRect().top;
@@ -431,7 +524,7 @@ async function persist(review = _cr.review) {
 
 async function onClick(e) {
   const ch = e.target.closest('.tx-ch[role=button]');
-  if (ch) return select(Number(ch.dataset.ch));
+  if (ch) return select(Number(ch.dataset.ch), !!ch.closest('#crJa'));
   const b = e.target.closest('[data-cr]');
   if (!b) return;
   const act = b.dataset.cr;

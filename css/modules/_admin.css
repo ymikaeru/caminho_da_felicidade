@@ -1300,10 +1300,18 @@
     .cr-views button { min-height: 36px; padding: 6px 16px; border: 0; background: none; color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; }
     .cr-views button[aria-pressed="true"] { background: var(--accent); color: #fff; }
     [data-mode="dark"] .cr-views button[aria-pressed="true"] { color: #1a1a1a; }
-    .tx-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 12px 0; }
+    /* Presa no alto: Próxima fica sempre à vista. */
+    .tx-bar { position: sticky; top: -16px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 12px 0 0; padding: 10px 0; background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: 0 -8px 0 var(--surface); }
+    #crModal .tx-ja-on { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: .9rem; white-space: nowrap; cursor: pointer; }
+    #crModal .tx-ja-on input { width: auto; margin: 0; }
     .tx-bar .tn-ed-hint { flex: 1 1 320px; margin: 0; }
     .tx-nav { display: inline-flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--text-muted); }
     .tx-doc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 38%); gap: 24px; align-items: start; }
+    .tx-doc { margin-top: 14px; }
+    .tx-doc.has-ja { grid-template-columns: minmax(0, 7fr) minmax(0, 11fr) minmax(280px, 9fr); }
+    .tx-ja { display: none; }
+    .has-ja .tx-ja { display: block; position: sticky; top: 50px; overflow: clip; padding-right: 16px; border-right: 1px solid var(--border); font-size: .98rem; line-height: 1.95; overflow-wrap: anywhere; }
+    .tx-ja font { font-size: inherit; }
     .tx-text, .tx-box { font-size: 1.05rem; line-height: 1.85; overflow-wrap: anywhere; }
     .tx-side { position: relative; }
     .tx-card { position: absolute; left: 0; right: 0; }
@@ -1332,9 +1340,15 @@
     [data-mode="dark"] .tx-box del { color: #ff8a80; }
     @media (max-width: 900px) {
       .tx-doc { grid-template-columns: 1fr; }
+      .tx-doc.has-ja { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+      .tx-side { grid-column: 1 / -1; }
       .tx-side { position: sticky; bottom: -16px; }
       .tx-card { display: none; position: static; }
       .tx-card.is-sel { display: block; max-height: 46vh; overflow-y: auto; }
+    }
+    @media (max-width: 620px) {
+      .has-ja .tx-ja, #crModal .tx-ja-on { display: none; }
+      .tx-doc.has-ja { grid-template-columns: 1fr; }
     }
     .cq-see { margin-top: 10px; }
     .cr-peso { margin-bottom: 8px; font-size: .8rem; font-weight: 600; color: var(--text-muted); }

@@ -31,7 +31,8 @@ import './admin/tabs/analytics-audio.js?v=8';
 import './admin/tabs/highlights-saved.js?v=4';
 import './admin/tabs/users-permissions.js?v=9';
 import './admin/tabs/analytics.js?v=28';
-import './admin/tabs/translation-review.js?v=9';
+import './admin/tabs/translator-notes.js?v=1';
+import './admin/tabs/translation-review.js?v=10';
 import './admin/tabs/translation-review-guia.js';
 import './admin/tabs/disciples-reports.js?v=2';
 import './admin/tabs/partial-citations.js?v=24';
@@ -186,6 +187,7 @@ window.switchTab = function (tab, keepDrawerOpen, force) {
     if (_onlineRefreshInterval) { clearInterval(_onlineRefreshInterval); _onlineRefreshInterval = null; }
   }
   if (tab === 'reports') loadReports();
+  if (tab === 'translator-notes') loadTranslatorNotes();
   if (tab === 'reports-omitted') loadOmitidos();
   if (tab === 'reports-disc') loadDisciplesReports();
   if (tab === 'destaques') initHlTab();

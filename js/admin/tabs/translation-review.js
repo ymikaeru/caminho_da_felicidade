@@ -24,7 +24,7 @@ async function _ensurePrevSet() {
 async function loadReports(forceReload = false) {
   if (_reportsLoaded && !forceReload) return;
   _reportsLoaded = true;
-  await _ensurePrevSet();
+  await Promise.all([_ensurePrevSet(), window.tnFetchNotes()]);
 
   const container = document.getElementById('reportsContainer');
   const summary = document.getElementById('reportsSummary');
@@ -32,7 +32,7 @@ async function loadReports(forceReload = false) {
 
   const { data, error } = await supabase
     .from('translation_reports')
-    .select('id, vol, file, topic_id, lang, selected_text, description, created_at, status, user_id, corrected_by, corrected_at, verified_by, verified_at, pt_before, pt_after')
+    .select('*')
     .order('created_at', { ascending: false })
     .limit(500);
 
@@ -119,12 +119,14 @@ function buildCard(r, state) {
   const previewUrl = `reader.html?vol=${encodeURIComponent(r.vol)}&file=${encodeURIComponent(r.file)}${topicIdx ? `&topic=${topicIdx}` : ''}&preview=${encodeURIComponent(previewSnippet)}`;
   const previewBtn = `<button class="report-verify-btn" style="background:rgba(0,122,255,0.1); color:#007aff; border-color:rgba(0,122,255,0.3);" onclick="window.open('${previewUrl.replace(/'/g, "\\'")}', '_blank')" title="Abrir artigo no leitor focando neste trecho">👁️ Preview</button>`;
 
+  const noteBtn = `<button class="report-verify-btn tn-create" onclick="createNoteFromReport('${r.id}')" title="Criar uma nota do tradutor neste trecho, sem mudar a tradução">📝 Criar nota</button>`;
+
   let actions = '';
   let chip = '';
   if (state === 'pending') {
-    actions = `${previewBtn}${editBtn}${aiBtn}${correctBtn}${omitBtn}`;
+    actions = `${previewBtn}${editBtn}${noteBtn}${aiBtn}${correctBtn}${omitBtn}`;
   } else if (state === 'corrected') {
-    actions = `${previewBtn}${editBtn}${archiveBtn}`;
+    actions = `${previewBtn}${editBtn}${noteBtn}${archiveBtn}`;
     chip = `<span class="report-status-chip status-corrected" title="Aguardando arquivamento por outro admin">🟡 Corrigido por ${_escHtml(adminName(r.corrected_by))} · ${shortDate(r.corrected_at)}</span>`;
   } else if (state === 'omitted') {
     // Aba "Omitidos (em pesquisa)" — fluxo completo: pesquisar, editar e, ao
@@ -184,6 +186,7 @@ function buildCard(r, state) {
         ${topicIdx !== '' ? `<span class="report-topic-idx" title="Índice do tópico (data-p-idx)">#${topicIdx}</span>` : ''}
         ${(_prevSet && _prevSet.has(`${r.vol}/${r.file}/${topicIdx}`)) ? `<span class="report-prev-chip" title="Este artigo foi retraduzido — abra o editor para ver/comparar a versão anterior" onclick="openEditorFromReport('${r.id}')">↺ versão anterior</span>` : ''}
         <span class="report-lang">${langLabel}</span>
+        ${r.kind === 'context' ? '<span class="tn-kind">Quer entender melhor</span>' : ''}
         <span class="report-user">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           ${userName}
@@ -192,6 +195,7 @@ function buildCard(r, state) {
         ${actions ? `<div class="report-actions" style="display:flex; gap:8px; flex-wrap:wrap;">${actions}</div>` : ''}
       </div>
       ${chip ? `<div class="report-chip-row">${chip}</div>` : ''}
+      <div class="tn-report-notes" data-tn-report="${r.id}">${window.tnReportChip(r.id)}</div>
       ${showDiff ? '' : `<div class="report-text"><mark class="report-selected">${escapedText}</mark></div>`}
       ${escapedDesc ? `<div class="report-description">${escapedDesc}</div>` : ''}
       ${diffHtml}
@@ -237,15 +241,26 @@ function renderGroup(list, state, headerPrefix, opts = {}) {
   return out;
 }
 
+// Filtro pelo que o leitor marcou ao reportar. É só um atalho para achar os
+// candidatos a nota: a marca é a impressão de quem leu, e qualquer reporte
+// pode virar nota.
+let _kindFilter = 'all';
+const _byKind = (list, k) => k === 'all' ? list : list.filter(r => (r.kind === 'context') === (k === 'context'));
+function filterReportsByKind(k) {
+  _kindFilter = k;
+  _renderReports();
+}
+
 function _renderReports() {
   const container = document.getElementById('reportsContainer');
   const summary = document.getElementById('reportsSummary');
-  const reports = _allReports;
+  const reports = _byKind(_allReports, _kindFilter);
+  const isOpen = r => !r.status || r.status === 'pending' || r.status === 'corrected';
 
   const pending   = reports.filter(r => !r.status || r.status === 'pending');
   const corrected = reports.filter(r => r.status === 'corrected');
   const verified  = reports.filter(r => r.status === 'verified');
-  const needsAttention = pending.length + corrected.length;
+  const needsAttention = _allReports.filter(isOpen).length;   // o badge ignora o filtro
 
   // ── Badge: pending + corrected (tudo que ainda precisa atenção) ──
   const badge = document.getElementById('reportsTabBadge');
@@ -286,7 +301,9 @@ function _renderReports() {
     </div>
   `;
 
-  let html = '';
+  const openAll = _allReports.filter(isOpen);
+  let html = `<div class="tn-filters">${[['all', 'Todos'], ['error', 'Erros de tradução'], ['context', 'Pedidos de aprofundamento']].map(([k, l]) =>
+    `<button type="button" class="report-verify-btn${_kindFilter === k ? ' tn-active' : ''}" aria-pressed="${_kindFilter === k}" onclick="filterReportsByKind('${k}')">${l} (${_byKind(openAll, k).length})</button>`).join('')}</div>`;
 
   // ── Pendentes ──────────────────────────────────────────────────
   if (pending.length > 0) {
@@ -310,7 +327,7 @@ function _renderReports() {
   }
 
   if (pending.length === 0 && corrected.length === 0) {
-    html += '<div class="report-empty">✅ Nenhum reporte pendente ou aguardando arquivamento.</div>';
+    html += `<div class="report-empty">✅ Nenhum ${_kindFilter === 'context' ? 'pedido de aprofundamento' : 'reporte'} pendente ou aguardando arquivamento.</div>`;
   }
 
   // ── Arquivados (histórico colapsável) ──────────────────────────
@@ -380,6 +397,11 @@ function _renderOmitidos() {
     return;
   }
   container.innerHTML = '<div class="report-list">' + renderGroup(omitted, 'omitted', '📋') + '</div>';
+}
+
+function createNoteFromReport(id) {
+  const r = _allReports.find(x => String(x.id) === String(id));
+  if (r) window.tnNoteFromReport(r);
 }
 
 // Chamado por switchTab('reports-omitted'). Garante que os reportes já foram
@@ -1954,6 +1976,8 @@ Object.assign(window, {
   clearVerifiedHistory,
   // Editor
   openEditorFromReport,
+  createNoteFromReport,
+  filterReportsByKind,
   openEditor,
   closeEditor,
   saveEditor,

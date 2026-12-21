@@ -37,7 +37,7 @@
     }
   </script>
   <link rel="stylesheet" href="css/styles.min.css?v=244">
-  <link rel="stylesheet" href="css/admin.min.css?v=32">
+  <link rel="stylesheet" href="css/admin.min.css?v=33">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 
@@ -162,6 +162,8 @@
                   <div class="admin-nav-item" data-tab="partial-citations" onclick="switchTab('partial-citations')">
                     <span class="admin-nav-ico">🔗</span><span class="admin-nav-txt">Adicionar Omitidos</span>
                   </div>
+                  <div class="admin-nav-item" data-tab="translator-notes" onclick="switchTab('translator-notes')"><span
+                      class="admin-nav-ico">📝</span><span class="admin-nav-txt">Notas do Tradutor</span></div>
                   <div class="admin-nav-item" data-tab="findreplace" onclick="switchTab('findreplace')"><span
                       class="admin-nav-ico">✏️</span><span class="admin-nav-txt">Buscar &amp; Substituir</span></div>
                   <div class="admin-nav-item" data-tab="alignment" onclick="switchTab('alignment')"><span
@@ -296,8 +298,8 @@
                 <h2
                   style="margin:0 0 4px; font-size:1rem; font-weight:600; color:var(--accent); letter-spacing:1px; text-transform:uppercase;">
                   Relatórios de Tradução</h2>
-                <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">Trechos reportados por usuários como
-                  possível erro de tradução.</p>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">Trechos em que os leitores
+                  viram possível erro ou pediram explicação.</p>
               </div>
               <div class="report-summary-bar" id="reportsSummary"></div>
               <div id="reportsContainer">
@@ -335,6 +337,24 @@
               <div id="discReportsContainer">
                 <div class="loading">Carregando relatórios...</div>
               </div>
+            </div>
+
+            <!-- Notas do Tradutor Tab -->
+            <div class="tab-content" id="tab-translator-notes">
+              <div style="margin-bottom:24px;">
+                <h2
+                  style="margin:0 0 4px; font-size:1rem; font-weight:600; color:var(--accent); letter-spacing:1px; text-transform:uppercase;">
+                  Notas do Tradutor</h2>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">Trechos sublinhados no leitor, com o que
+                  o leitor japonês já sabe e a tradução não alcança. Para criar a partir de um reporte, use “📝 Criar
+                  nota” em Relatórios.</p>
+              </div>
+              <div class="tn-new">
+                <select id="tnVol" aria-label="Volume" onchange="tnFillFiles()"></select>
+                <select id="tnFile" aria-label="Ensinamento"></select>
+                <button type="button" class="report-verify-btn" onclick="tnNewNote()">Nova nota</button>
+              </div>
+              <div id="tnList"><div class="loading">Carregando notas...</div></div>
             </div>
 
             <!-- Find & Replace Tab -->
@@ -1207,6 +1227,9 @@
   </div>
 
   <script src="js/theme.js?v=3"></script>
+  <!-- Notas do tradutor: mesma preparação de texto e mesma busca de trecho do leitor -->
+  <script src="js/reader-content.js?v=10"></script>
+  <script src="js/translator-notes-core.js?v=1"></script>
   <!-- Modal de recomendação (aviãozinho) reusado em "Repassar a todos" na Caixa de Entrada -->
   <script src="js/reader-recommend.js?v=10" defer></script>
   <script type="importmap">
@@ -1217,7 +1240,7 @@
     }
   }
   </script>
-  <script type="module" src="js/admin.js?v=169"></script>
+  <script type="module" src="js/admin.js?v=170"></script>
 </body>
 
 </html>

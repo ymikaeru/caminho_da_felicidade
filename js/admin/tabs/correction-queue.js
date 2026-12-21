@@ -3,7 +3,7 @@
 //
 // Mostra as linhas de claude_reviews com model = 'lista': trechos achados numa
 // busca no acervo (ex.: ditado japonês trocado por um equivalente brasileiro),
-// agrupados por termo. O admin revê, ajusta e aprova por grupo. Só então o
+// agrupados por termo. O admin revê, ajusta e aprova um a um ou vários. Só então o
 // texto muda e a nota do tradutor é criada, uma para todos os lugares.
 // ============================================================
 import { supabase } from '../../supabase-config.js';
@@ -42,17 +42,19 @@ function groups() {
     .sort((a, b) => b.open.length - a.open.length);
 }
 
-function render(openTerm) {
+const hint = (left, total) => (left ? `Faltam ${left} de ${plural(total, 'trecho', 'trechos')}.` : 'Tudo decidido.');
+
+function render() {
   const gs = groups(), pending = gs.filter(g => g.open.length);
   const total = gs.reduce((n, g) => n + g.all.length, 0), left = gs.reduce((n, g) => n + g.open.length, 0);
   $('cqList').innerHTML = !total ? '<div class="report-empty">Nenhuma correção na lista.</div>'
-    : `<p class="tn-ed-hint">${left ? `Faltam ${left} de ${plural(total, 'trecho', 'trechos')}.` : 'Tudo decidido.'}</p>
-      ${pending.map(g => card(g, g.term === openTerm)).join('')}`;
+    : `<p class="tn-ed-hint">${hint(left, total)}</p>
+      ${pending.map(g => card(g)).join('')}`;
 }
 
-function card({ term, open }, isOpen) {
+function card({ term, open }) {
   const n = open[0].x.nota;
-  return `<details class="tn-card cq-group" data-term="${_escHtml(term)}"${isOpen ? ' open' : ''}>
+  return `<details class="tn-card cq-group" data-term="${_escHtml(term)}">
     <summary><strong lang="ja">${_escHtml(term)}</strong> <span>${_escHtml(n.leitura)}</span> <span class="tn-status">${plural(open.length, 'lugar', 'lugares')}</span></summary>
     <label class="tn-ed-label">Nota curta<textarea data-n="curta" rows="2" maxlength="1000">${_escHtml(n.curta)}</textarea></label>
     <label class="tn-ed-label">Ler mais<textarea data-n="mais" rows="3">${_escHtml(n.mais)}</textarea></label>
@@ -71,7 +73,12 @@ function place({ row, i, x }) {
     <div class="cr-ja" lang="ja">${_escHtml(x.ja)}</div>
     <p class="cq-now">…${_escHtml(x.antes)}<del>${_escHtml(x.pt)}</del>${_escHtml(x.depois)}…</p>
     <label class="tn-ed-label">No lugar do trecho riscado<textarea data-field="proposta" rows="1">${_escHtml(x.proposta)}</textarea></label>
-    <button type="button" class="report-verify-btn cq-see" data-cq="see" aria-expanded="false">Ver no texto inteiro</button>
+    <div class="tn-card-actions">
+      <button type="button" class="editor-btn-save" data-cq="approve-one">Aprovar este</button>
+      <button type="button" class="report-verify-btn" data-cq="discard-one">Descartar este</button>
+      <button type="button" class="report-verify-btn" data-cq="see" aria-expanded="false">Ver no texto inteiro</button>
+    </div>
+    <p class="cr-warn" hidden></p>
     <div class="tx-box" tabindex="0" hidden></div>
   </div>`;
 }
@@ -86,42 +93,78 @@ async function onClick(e) {
   const b = e.target.closest('[data-cq]');
   if (!b || _busy) return;
   if (b.dataset.cq === 'see') return seeInText(b);
-  const el = b.closest('.cq-group'), term = el.dataset.term, warn = el.querySelector('.cr-warn');
-  const picked = [...el.querySelectorAll('.cq-place')].filter(p => p.querySelector('input').checked).map(p => {
-    const row = _rows.find(r => String(r.id) === p.dataset.row);
-    return { row, x: row.items[p.dataset.i], proposta: p.querySelector('[data-field]').value };
+  const el = b.closest('.cq-group'), one = b.closest('.cq-place'), approve = b.dataset.cq.startsWith('approve');
+  const places = one ? [one] : [...el.querySelectorAll('.cq-place')].filter(p => p.querySelector('.cq-pick input')?.checked);
+  const picked = places.map(place => {
+    const row = _rows.find(r => String(r.id) === place.dataset.row);
+    return { place, row, x: row.items[place.dataset.i], proposta: place.querySelector('[data-field]').value };
   });
+  const warn = (one || el).querySelector(':scope > .cr-warn');
   const say = t => { warn.hidden = !t; warn.textContent = t; };
+  say('');
   if (!picked.length) return say('Marque pelo menos um lugar.');
   const nota = { curta: el.querySelector('[data-n=curta]').value, mais: el.querySelector('[data-n=mais]').value };
-  if (b.dataset.cq === 'approve') {
+  if (approve) {
     if (picked.some(p => !p.proposta.trim())) return say('Há uma sugestão vazia.');
-    if (!confirm(`Mudar ${plural(picked.length, 'trecho', 'trechos')} no texto do site agora?`)) return;
+    if (!one && !confirm(`Mudar ${plural(picked.length, 'trecho', 'trechos')} no texto do site agora?`)) return;
   }
   _busy = true;
-  el.querySelectorAll('button, textarea, input').forEach(c => { c.disabled = true; });
+  const label = b.textContent, controls = [...el.querySelectorAll('button, textarea, input')];
+  controls.forEach(c => { c.disabled = true; });
   const problems = [];
   try {
-    if (b.dataset.cq === 'discard') {
+    if (!approve) {
+      b.textContent = 'Descartando...';
       picked.forEach(p => { p.x.estado = 'descartada'; });
+      picked.forEach(p => passNote(p, problems));
       for (const row of new Set(picked.map(p => p.row))) await saveRow(row);
     } else {
       const files = new Map();
       picked.forEach(p => { const k = `${p.row.vol}/${p.row.file}`; files.set(k, [...(files.get(k) || []), p]); });
       let n = 0;
       for (const [path, list] of files) {
-        b.textContent = `Salvando ${++n} de ${files.size}...`;
+        b.textContent = one ? 'Salvando...' : `Salvando ${++n} de ${files.size}...`;
         await approveFile(path, list, nota, problems);
       }
     }
-  } catch (err) { problems.push(err.message); }
-  _busy = false;
-  render(term);
-  if (problems.length) {
-    const now = [...document.querySelectorAll('.cq-group')].find(g => g.dataset.term === term);
-    const box = now?.querySelector('.cr-warn');
-    if (box) { box.hidden = false; box.textContent = problems.join(' '); } else alert(problems.join('\n'));
+  } catch (err) {
+    if (!approve) picked.forEach(p => { p.x.estado = 'aberta'; });
+    problems.push(err.message);
   }
+  _busy = false;
+  controls.forEach(c => { c.disabled = false; });
+  b.textContent = label;
+  // Sem redesenhar o cartão: ficam o lugar na página, as marcações e a nota editada.
+  picked.filter(p => p.x.estado !== 'aberta').forEach(settle);
+  updateCounts(el);
+  // O trecho resolvido perde o aviso dele, então o problema vai para o do cartão.
+  const at = one?.isConnected && one.querySelector(':scope > .cr-warn') || el.querySelector(':scope > .cr-warn');
+  if (problems.length) { at.hidden = false; at.textContent = problems.join(' '); }
+  if (one && one.getBoundingClientRect().top < 0) one.scrollIntoView({ block: 'start' });
+}
+
+// Trecho resolvido vira uma linha, para o próximo não cair debaixo do mouse sem aviso.
+function settle({ place, row, x }) {
+  place.classList.add('is-done');
+  place.innerHTML = `<b>${x.estado === 'salva' ? '✓ Aprovado' : 'Descartado'}</b> ${_escHtml(VOL_SHORT[row.vol] || row.vol)} · ${_escHtml(getFileTitle(row.vol, row.file))}
+    <p class="cr-warn" hidden></p>`;
+}
+
+function updateCounts(el) {
+  const gs = groups(), left = gs.reduce((n, g) => n + g.open.length, 0);
+  $('cqList').querySelector('.tn-ed-hint').textContent = hint(left, gs.reduce((n, g) => n + g.all.length, 0));
+  const open = gs.find(g => g.term === el.dataset.term).open.length;
+  el.querySelector('summary .tn-status').textContent = open ? plural(open, 'lugar', 'lugares') : 'Tudo decidido';
+  if (!open) el.querySelector(':scope > .tn-card-actions').hidden = true;
+}
+
+// A nota fica no primeiro trecho do Ensinamento. Se ele é descartado, passa para o próximo.
+function passNote({ row, x }, problems) {
+  if (!x.nota.ancora) return;
+  const same = row.items.filter(o => o !== x && o.grupo === x.grupo && !o.nota.ancora);
+  const next = same.find(o => o.estado === 'aberta');
+  if (next) { next.nota.ancora = x.nota.ancora; x.nota.ancora = ''; }
+  else if (same.some(o => o.estado === 'salva')) problems.push(`${getFileTitle(row.vol, row.file)}: a nota ficaria neste trecho. Para tê-la no outro trecho já aprovado, crie em Notas do Tradutor.`);
 }
 
 // Mostra o Ensinamento inteiro embaixo do trecho, com esta mudança e as outras

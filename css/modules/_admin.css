@@ -1350,7 +1350,6 @@
       .has-ja .tx-ja, #crModal .tx-ja-on { display: none; }
       .tx-doc.has-ja { grid-template-columns: 1fr; }
     }
-    .cq-see { margin-top: 10px; }
     .cr-peso { margin-bottom: 8px; font-size: .8rem; font-weight: 600; color: var(--text-muted); }
     .cr-sentido { color: #c4312a; }
     [data-mode="dark"] .cr-sentido { color: #ff8a80; }
@@ -1389,6 +1388,10 @@
       font: inherit; font-size: 1rem; font-weight: 400; line-height: 1.5; resize: vertical;
     }
     .cq-place { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .cq-place { scroll-margin-top: 90px; }
+    .cq-place.is-done { color: var(--text-muted); font-size: .9rem; }
+    .cq-place .tx-box { margin-top: 12px; }
+    .cq-group > .tn-card-actions[hidden] { display: none; }
     .cq-pick { font-weight: 600; cursor: pointer; }
     /* Nota do tradutor na prévia: fica à vista enquanto o texto rola. */
     .cq-note {

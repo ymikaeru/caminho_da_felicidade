@@ -1317,3 +1317,17 @@
     .cr-foot[hidden] { display: none; }
     .cr-foot .cr-warn { margin: 0; }
     @media (max-width: 700px) { .cr-two, .cr-fields { grid-template-columns: 1fr; } }
+
+    /* Ações do reporte: à esquerda o trabalho no trecho, à direita o encerramento. */
+    .report-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .report-actions .rc-finish { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+    .report-actions .rc-quiet { border-color: transparent; background: none; color: var(--text-muted); }
+    .report-actions .rc-done { border-color: #1f8a3f; background: #1f8a3f; color: #fff; }
+    .report-actions .rc-done:hover { background: #18703a; }
+    .rc-claude { display: inline-flex; align-items: center; gap: 4px; padding: 3px 3px 3px 10px; border-radius: 10px; background: rgba(99,102,241,.1); }
+    .rc-claude-label { margin-right: 4px; font-size: .8rem; color: #4f46e5; }
+    [data-mode="dark"] .rc-claude-label { color: #a5b4fc; }
+    @media (max-width: 700px) {
+      .report-actions .rc-finish { width: 100%; margin-left: 0; justify-content: space-between; }
+      .rc-claude { flex-wrap: wrap; }
+    }

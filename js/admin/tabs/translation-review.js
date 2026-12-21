@@ -100,43 +100,48 @@ function buildCard(r, state) {
     return new Date(iso).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
   };
 
-  const editBtn = `<button class="report-verify-btn" style="background:rgba(255,160,0,0.1); color:var(--text); border-color:var(--border);" onclick="openEditorFromReport('${r.id}')" title="Abrir editor já localizando o trecho reportado">✏️ Editar</button>`;
-  const aiBtn = `<button class="report-verify-btn" style="background:rgba(99,102,241,0.1); color:#6366f1; border-color:rgba(99,102,241,0.3);" onclick="suggestTranslationWithAI('${r.id}')" title="Copia o pedido e abre o claude.ai. Usa o seu plano, sem gastar crédito da API">✨ Revisar no claude.ai</button>`;
-  const correctBtn = `<button class="report-verify-btn" style="background:rgba(52,199,89,0.15); color:#1f8a3f; border-color:rgba(52,199,89,0.4);" onclick="markCorrected('${r.id}', this)" title="Marcar correção como aplicada — aguarda revisão para arquivar">
+  const editBtn = `<button class="report-verify-btn" onclick="openEditorFromReport('${r.id}')" title="Abrir editor já localizando o trecho reportado">✏️ Editar</button>`;
+  const aiBtn = `<button class="report-verify-btn" onclick="suggestTranslationWithAI('${r.id}')" title="Copia o pedido e abre o claude.ai. Usa o seu plano, sem gastar crédito da API">No claude.ai</button>`;
+  const correctBtn = `<button class="report-verify-btn rc-done" onclick="markCorrected('${r.id}', this)" title="Marcar correção como aplicada — aguarda revisão para arquivar">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
       Corrigido
     </button>`;
-  const archiveBtn = `<button class="report-verify-btn" style="background:rgba(52,199,89,0.15); color:#1f8a3f; border-color:rgba(52,199,89,0.4);" onclick="archiveReport('${r.id}', this)" title="Arquivar — correção revisada e confirmada">
+  const archiveBtn = `<button class="report-verify-btn rc-done" onclick="archiveReport('${r.id}', this)" title="Arquivar — correção revisada e confirmada">
       📦 Arquivar
     </button>`;
   // Triagem: move o reporte para a aba "Omitidos (em pesquisa)" — trecho que
   // parece ter sido omitido da tradução e precisa de pesquisa do texto completo.
-  const omitBtn = `<button class="report-verify-btn" style="background:rgba(175,82,222,0.12); color:#af52de; border-color:rgba(175,82,222,0.35);" onclick="moveToOmitidos('${r.id}', this)" title="Mover para 'Pesquisa de Omitidos' — separa das correções rápidas">📋 Mover p/ Pesquisa</button>`;
-  const backBtn = `<button class="report-verify-btn" style="background:rgba(142,142,147,0.12); color:var(--text-muted); border-color:var(--border);" onclick="unmarkOmitido('${r.id}', this)" title="Voltar para a fila principal (Relatórios)">↩ Voltar p/ Relatórios</button>`;
+  const omitBtn = `<button class="report-verify-btn rc-quiet" onclick="moveToOmitidos('${r.id}', this)" title="Mover para 'Pesquisa de Omitidos' — separa das correções rápidas">Mover p/ Pesquisa</button>`;
+  const backBtn = `<button class="report-verify-btn rc-quiet" onclick="unmarkOmitido('${r.id}', this)" title="Voltar para a fila principal (Relatórios)">↩ Voltar p/ Relatórios</button>`;
 
   const previewRaw = _stripHtmlText(r.pt_after || r.selected_text || '');
   const previewSnippet = previewRaw.replace(/\s+/g, ' ').trim().slice(0, 80);
   const previewUrl = `reader.html?vol=${encodeURIComponent(r.vol)}&file=${encodeURIComponent(r.file)}${topicIdx ? `&topic=${topicIdx}` : ''}&preview=${encodeURIComponent(previewSnippet)}`;
-  const previewBtn = `<button class="report-verify-btn" style="background:rgba(0,122,255,0.1); color:#007aff; border-color:rgba(0,122,255,0.3);" onclick="window.open('${previewUrl.replace(/'/g, "\\'")}', '_blank')" title="Abrir artigo no leitor focando neste trecho">👁️ Preview</button>`;
+  const previewBtn = `<button class="report-verify-btn" onclick="window.open('${previewUrl.replace(/'/g, "\\'")}', '_blank')" title="Abrir artigo no leitor focando neste trecho">👁️ Ver no leitor</button>`;
 
   const noteBtn = `<button class="report-verify-btn tn-create" onclick="createNoteFromReport('${r.id}')" title="Criar uma nota do tradutor neste trecho, sem mudar a tradução">📝 Criar nota</button>`;
 
-  const reviewBtn = `<button class="report-verify-btn" onclick="claudeReviewFromReport('${r.id}')" title="O Claude lê o Ensinamento inteiro ao lado do japonês e sugere correções e notas, aqui mesmo. Gasta crédito da API">🔎 Revisar aqui (API)</button>`;
+  // A releitura pela API só existe para os 4 volumes (texto em japonês e português).
+  const reviewBtn = !/^mioshiec\d$/.test(r.vol) ? '' : `<button class="report-verify-btn" onclick="claudeReviewFromReport('${r.id}')" title="O Claude lê o Ensinamento inteiro ao lado do japonês e sugere correções e notas, aqui mesmo. Gasta crédito da API">Aqui (API)</button>`;
+
+  // Barra de ações: à esquerda, trabalhar no trecho; à direita, encerrar o reporte.
+  const claudeGroup = (...btns) => `<span class="rc-claude" role="group" aria-label="Revisar com o Claude"><span class="rc-claude-label">✨ Revisar com o Claude</span>${btns.join('')}</span>`;
+  const bar = (work, finish) => `${work.join('')}${finish.length ? `<span class="rc-finish">${finish.join('')}</span>` : ''}`;
 
   let actions = '';
   let chip = '';
   if (state === 'pending') {
-    actions = `${previewBtn}${editBtn}${reviewBtn}${noteBtn}${aiBtn}${correctBtn}${omitBtn}`;
+    actions = bar([previewBtn, editBtn, noteBtn, claudeGroup(reviewBtn, aiBtn)], [omitBtn, correctBtn]);
   } else if (state === 'corrected') {
-    actions = `${previewBtn}${editBtn}${reviewBtn}${noteBtn}${archiveBtn}`;
+    actions = bar([previewBtn, editBtn, noteBtn, reviewBtn && claudeGroup(reviewBtn)], [archiveBtn]);
     chip = `<span class="report-status-chip status-corrected" title="Aguardando arquivamento por outro admin">🟡 Corrigido por ${_escHtml(adminName(r.corrected_by))} · ${shortDate(r.corrected_at)}</span>`;
   } else if (state === 'omitted') {
     // Aba "Omitidos (em pesquisa)" — fluxo completo: pesquisar, editar e, ao
     // concluir, marcar Corrigido; ou devolver para a fila principal.
-    actions = `${previewBtn}${editBtn}${aiBtn}${correctBtn}${backBtn}`;
+    actions = bar([previewBtn, editBtn, claudeGroup(aiBtn)], [backBtn, correctBtn]);
     chip = `<span class="report-status-chip" style="background:rgba(175,82,222,0.12); color:#af52de;" title="Trecho possivelmente omitido — pesquisando se o texto completo existe">📋 Em pesquisa (texto omitido)</span>`;
   } else { // verified
-    actions = `${previewBtn}`;
+    actions = bar([previewBtn], []);
     chip = `<span class="report-status-chip status-archived">📦 Arquivado por ${_escHtml(adminName(r.verified_by))} · ${shortDate(r.verified_at)}</span>`;
   }
 
@@ -194,13 +199,13 @@ function buildCard(r, state) {
           ${userName}
         </span>
         <span class="report-date">${date}</span>
-        ${actions ? `<div class="report-actions" style="display:flex; gap:8px; flex-wrap:wrap;">${actions}</div>` : ''}
       </div>
       ${chip ? `<div class="report-chip-row">${chip}</div>` : ''}
       <div class="tn-report-notes" data-tn-report="${r.id}">${window.tnReportChip(r.id)}</div>
       ${showDiff ? '' : `<div class="report-text"><mark class="report-selected">${escapedText}</mark></div>`}
       ${escapedDesc ? `<div class="report-description">${escapedDesc}</div>` : ''}
       ${diffHtml}
+      <div class="report-actions">${actions}</div>
       <div class="report-ai-panel" id="report-ai-panel-${r.id}" style="display:none; margin-top:12px; padding:12px; border:1px solid rgba(99,102,241,0.3); border-radius:8px; background:rgba(99,102,241,0.04);"></div>
       <div class="rn-thread">
         <div class="rn-label">💬 Notas internas</div>

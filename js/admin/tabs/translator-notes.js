@@ -585,6 +585,31 @@ function topicText(t) {
   return d.textContent;
 }
 
+// Nota sugerida pelo Claude (claude-review.js). Devolve o erro, ou null.
+async function saveSuggested(s) {
+  if (!_notes.length) await fetchNotes();
+  const text = topicText(s.topic);
+  const taken = _notes.filter(n => n.status !== 'removed' && n.vol === s.vol && n.file === s.file && n.topic_idx === s.topicIdx)
+    .map(n => Core.findAnchor(text, { text: n.anchor_text, before: n.anchor_before, after: n.anchor_after })).filter(Boolean);
+  const hits = Core.findAll(text, s.text);
+  if (!hits.length) return 'O trecho não foi achado no texto. Crie a nota pela aba Notas do Tradutor.';
+  const hit = hits.find(h => !taken.some(o => h.start < o.end && h.end > o.start));
+  if (!hit) return 'Esse trecho já tem outra nota.';
+  const a = Core.makeAnchor(text, hit.start, hit.end);
+  const { data, error } = await supabase.from('translator_notes').insert({
+    vol: s.vol, file: s.file, topic_idx: s.topicIdx,
+    anchor_text: a.text, anchor_before: a.before, anchor_after: a.after,
+    term: s.term.trim(), reading: s.reading.trim(), short_text: s.short_text.trim(), more_text: s.more_text.trim(),
+    status: s.status, report_id: s.reportId,
+  }).select();
+  if (error || !data?.length) return 'Não foi possível salvar: ' + (error?.message || 'nenhuma linha gravada');
+  _notes.unshift(data[0]);
+  logAdminAction('translator_note_create', { id: data[0].id, vol: s.vol, file: s.file, status: s.status, from: 'claude' });
+  renderList();
+  if (s.reportId) refreshReportChip(s.reportId);
+  return null;
+}
+
 function closeModal() {
   if (_ed?.dirty && !confirm('Fechar sem salvar a nota?')) return;
   _ed = null;
@@ -621,6 +646,8 @@ Object.assign(window, {
   loadTranslatorNotes,
   tnFillFiles: fillFiles,
   tnNewNote: () => { if ($('tnFile').value) openNoteEditor({ vol: $('tnVol').value, file: $('tnFile').value }); },
+  tnReview: () => { if ($('tnFile').value) window.openClaudeReview({ vol: $('tnVol').value, file: $('tnFile').value }); },
+  tnSaveSuggested: saveSuggested,
   // Relatórios
   tnFetchNotes: fetchNotes,
   tnReportChip: chipHtml,

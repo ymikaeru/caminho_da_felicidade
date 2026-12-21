@@ -1287,3 +1287,33 @@
       .tn-ed-form { border-left: 0; border-top: 1px solid var(--border); overflow: visible; }
       .tn-row { grid-template-columns: 1fr; gap: 6px; }
     }
+
+    /* Releitura com o Claude (js/admin/tabs/claude-review.js). Abaixo do editor, que pode abrir por cima. */
+    #crModal { z-index: 9990; }
+    .cr-summary { margin: 0 0 6px; font-size: 1rem; line-height: 1.6; }
+    .cr-h { margin: 24px 0 10px; font-size: 1rem; }
+    .cr-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+    .cr-peso { margin-bottom: 8px; font-size: .8rem; font-weight: 600; color: var(--text-muted); }
+    .cr-sentido { color: #c4312a; }
+    [data-mode="dark"] .cr-sentido { color: #ff8a80; }
+    .cr-perda { color: var(--accent); }
+    .cr-two, .cr-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .cr-text { margin-top: 4px; padding: 9px 0; line-height: 1.6; overflow-wrap: anywhere; }
+    #crModal textarea, #crModal input {
+      display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 9px 11px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text);
+      font: inherit; font-size: 1rem; font-weight: 400; line-height: 1.6; resize: vertical;
+    }
+    #crModal .tn-card label { display: block; margin-top: 10px; }
+    #crModal .cr-two label, #crModal .cr-fields label { margin-top: 0; }
+    #crModal .tn-ed-label { font-size: .8rem; font-weight: 600; color: var(--text-muted); }
+    .cr-ja { margin: 8px 0; color: var(--text-muted); line-height: 1.7; overflow-wrap: anywhere; }
+    .cr-why { margin: 0; font-size: .92rem; line-height: 1.55; }
+    .cr-warn { margin: 8px 0 0; font-size: .88rem; color: #c4312a; }
+    [data-mode="dark"] .cr-warn { color: #ff8a80; }
+    .cr-on { border-color: #34c759; }
+    .cr-closed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-muted); font-size: .88rem; }
+    .cr-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--border); font-size: .88rem; }
+    .cr-foot[hidden] { display: none; }
+    .cr-foot .cr-warn { margin: 0; }
+    @media (max-width: 700px) { .cr-two, .cr-fields { grid-template-columns: 1fr; } }

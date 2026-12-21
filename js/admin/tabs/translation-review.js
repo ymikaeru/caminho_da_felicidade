@@ -121,12 +121,14 @@ function buildCard(r, state) {
 
   const noteBtn = `<button class="report-verify-btn tn-create" onclick="createNoteFromReport('${r.id}')" title="Criar uma nota do tradutor neste trecho, sem mudar a tradução">📝 Criar nota</button>`;
 
+  const reviewBtn = `<button class="report-verify-btn" onclick="claudeReviewFromReport('${r.id}')" title="O Claude lê o Ensinamento inteiro ao lado do japonês e sugere correções e notas">🔎 Reler com o Claude</button>`;
+
   let actions = '';
   let chip = '';
   if (state === 'pending') {
-    actions = `${previewBtn}${editBtn}${noteBtn}${aiBtn}${correctBtn}${omitBtn}`;
+    actions = `${previewBtn}${editBtn}${reviewBtn}${noteBtn}${aiBtn}${correctBtn}${omitBtn}`;
   } else if (state === 'corrected') {
-    actions = `${previewBtn}${editBtn}${noteBtn}${archiveBtn}`;
+    actions = `${previewBtn}${editBtn}${reviewBtn}${noteBtn}${archiveBtn}`;
     chip = `<span class="report-status-chip status-corrected" title="Aguardando arquivamento por outro admin">🟡 Corrigido por ${_escHtml(adminName(r.corrected_by))} · ${shortDate(r.corrected_at)}</span>`;
   } else if (state === 'omitted') {
     // Aba "Omitidos (em pesquisa)" — fluxo completo: pesquisar, editar e, ao
@@ -399,6 +401,10 @@ function _renderOmitidos() {
   container.innerHTML = '<div class="report-list">' + renderGroup(omitted, 'omitted', '📋') + '</div>';
 }
 
+function claudeReviewFromReport(id) {
+  const r = _allReports.find(x => String(x.id) === String(id));
+  if (r) window.openClaudeReview({ vol: r.vol, file: r.file, topicIdx: String(r.topic_id ?? '').match(/\d+/)?.[0] || 0, report: r });
+}
 function createNoteFromReport(id) {
   const r = _allReports.find(x => String(x.id) === String(id));
   if (r) window.tnNoteFromReport(r);
@@ -1977,6 +1983,7 @@ Object.assign(window, {
   // Editor
   openEditorFromReport,
   createNoteFromReport,
+  claudeReviewFromReport,
   filterReportsByKind,
   openEditor,
   closeEditor,

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { toText, review, dictionary, userMessage, costUsd, SCHEMA } from '../supabase/functions/claude-review/review.mjs';
 
 // O package.json é commonjs e o arquivo é módulo de navegador: carrega pelo texto.
-const { locate, applyCorrection } = await import('data:text/javascript,'
+const { locate, applyCorrection, markChanges, markFirst } = await import('data:text/javascript,'
   + encodeURIComponent(fs.readFileSync(new URL('../js/admin/shared/correcao-texto.js', import.meta.url), 'utf8')));
 
 const HTML = '<b>Título</b><br/>\nPrimeira frase com  espaços. Segunda frase <i>marcada</i> aqui.<br/>\nTerceira frase.';
@@ -43,6 +43,22 @@ test('separa correções de notas e joga fora as vazias ou iguais', async () => 
   assert.deepEqual(r.items.map(i => [i.tipo, i.estado]), [['correcao', 'aberta'], ['nota', 'aberta']]);
   assert.equal(r.cost, 0.044);
   assert.match(client.last.messages[0].content, /pediu explicação/);
+});
+
+test('prévia marca as mudanças no lugar e não perde texto', () => {
+  const html = '<b>Um</b> gato preto. Dois cães. Três aves.';
+  const r = markChanges(html, [
+    { id: 0, pt: 'gato preto', proposta: 'gato <branco>', estado: 'aceita' },
+    { id: 1, pt: 'x', proposta: 'Três aves', estado: 'salva' },
+    { id: 2, pt: 'não existe', proposta: 'z', estado: 'aberta' },
+    { id: 3, pt: 'preto. Dois', proposta: 'cruza com a 0', estado: 'aberta' },
+  ]);
+  assert.deepEqual(r.missing, [2, 3]);
+  assert.match(r.html, /<ins>gato &lt;branco&gt;<\/ins>/);
+  assert.equal(r.html.replace(/<ins>.*?<\/ins>/, 'gato preto').replace(/<\/?span[^>]*>/g, ''), html);
+  // Nota: grifa a primeira vez sem formatação no meio.
+  assert.equal(markFirst('<b>a</b>b ab', 'ab', 'tx-nota', 7), '<b>a</b>b <span class="tx-ch tx-nota" data-ch="7">ab</span>');
+  assert.equal(markFirst('abc', 'x', 'tx-nota', 7), null);
 });
 
 test('termo com verbete aprovado usa o texto aprovado, o mais recente', async () => {

@@ -31,16 +31,16 @@ import './admin/tabs/analytics-audio.js?v=8';
 import './admin/tabs/highlights-saved.js?v=4';
 import './admin/tabs/users-permissions.js?v=9';
 import './admin/tabs/analytics.js?v=28';
-import './admin/tabs/translator-notes.js?v=1';
-import './admin/tabs/claude-review.js?v=2';
-import './admin/tabs/correction-queue.js?v=1';
-import './admin/tabs/translation-review.js?v=10';
+import './admin/tabs/translator-notes.js?v=2';
+import './admin/tabs/claude-review.js?v=3';
+import './admin/tabs/correction-queue.js?v=2';
+import './admin/tabs/translation-review.js?v=11';
 import './admin/tabs/translation-review-guia.js';
-import './admin/tabs/disciples-reports.js?v=2';
-import './admin/tabs/partial-citations.js?v=24';
+import './admin/tabs/disciples-reports.js?v=3';
+import './admin/tabs/partial-citations.js?v=25';
 import './admin/tabs/recommendations.js?v=17';
 import './admin/tabs/inbox.js?v=3';
-import './admin/tabs/poetry-versions.js?v=3';
+import './admin/tabs/poetry-versions.js?v=4';
 import './admin/tabs/alignment.js?v=19';
 
 // Expõe o client no window pra scripts não-módulo (ex.: reader-recommend.js,

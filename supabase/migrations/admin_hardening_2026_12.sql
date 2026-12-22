@@ -27,9 +27,21 @@
 -- gemini-retrad e claude-review (elas funcionam antes e depois; só passam a
 -- aplicar a allowlist depois do redeploy).
 --
--- SE ALGUÉM ESQUECER O PIN ou ficar bloqueado (rodar como postgres):
+-- SE ALGUÉM ESQUECER O PIN ou ficar bloqueado (SQL Editor, como postgres):
+-- o gatilho trg_protect_profile_privileged_cols só deixa mexer em cargo e PIN
+-- quando is_admin() é verdadeiro, e o SQL Editor não tem usuário logado. Por
+-- isso o update puro falha com "Alteração de cargo ou PIN não é permitida".
+-- A transação abaixo se identifica como o próprio admin (só dentro dela) e
+-- passa pelo gatilho sem desligá-lo. Ensaiado em produção em 22/12/2026.
+--     begin;
+--     select set_config('request.jwt.claims',
+--       json_build_object('sub', '<uuid>', 'role', 'authenticated')::text, true);
 --     update public.user_profiles set admin_pin_hash = null where id = '<uuid>';
 --     delete from private.admin_pin_attempts where user_id = '<uuid>';
+--     commit;
+-- No próximo acesso o painel pede para definir um PIN novo. Para só tirar o
+-- bloqueio de 15 minutos, sem zerar o PIN, basta o delete (não precisa do
+-- set_config).
 --
 -- ROLLBACK (volta is_admin() ao que era; o resto pode ficar):
 --     create or replace function public.is_admin() returns boolean

@@ -1059,7 +1059,11 @@
     .admin-wrap { display: block; padding: 0 !important; }
 
     .admin-sidebar {
-      position: fixed; top: var(--nav-height, 60px); left: 0; bottom: 0; width: 256px; z-index: 1000;
+      /* bottom: a .save-bar (faixa fixa do "Atualizar") pinta POR CIMA da barra lateral,
+         porque a .glass-pane cria um contexto de empilhamento e o z-index daqui não sai
+         dele. Sem esta folga a faixa cobria o rodapé com o "Trocar PIN". 67px = altura
+         da .save-bar (padding 16+16, botão 34, borda 1). */
+      position: fixed; top: var(--nav-height, 60px); left: 0; bottom: var(--save-bar-h, 67px); width: 256px; z-index: 1000;
       background: var(--surface); border-right: 1px solid var(--border);
       padding: 18px 16px; display: flex; flex-direction: column; gap: 16px;
       overflow-y: auto; overflow-x: hidden;

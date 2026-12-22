@@ -26,11 +26,13 @@ async function loadJohreiAnalytics() {
 
   const since = new Date(Date.now() - days * 86400000).toISOString();
   const secoesDesde = new Date(Math.max(new Date(since).getTime(), LANCAMENTO_MS)).toISOString();
+  // A contagem de condições é por DIA (fuso de São Paulo), sem horário.
+  const condDesde = new Date(since).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 
   // Fetch RPC and extra raw data in parallel.
   // TODOS os selects de site_events passam por fetchAll — em 30d o site já
   // passa de 1000 eventos e o PostgREST truncaria silenciosamente.
-  const [rpcRes, rawRes, cmOpensRes, cmHeartbeatsRes, cmAudioRes, cmDownloadsRes, essShownRes, essSuppRes, essSkippedRes, apostilaPrintRes, secoesRes] = await Promise.all([
+  const [rpcRes, rawRes, cmOpensRes, cmHeartbeatsRes, cmAudioRes, cmDownloadsRes, essShownRes, essSuppRes, essSkippedRes, apostilaPrintRes, secoesRes, condContagemRes] = await Promise.all([
     supabase.rpc('admin_get_site_analytics', { p_site: 'johrei', days_back: days }),
     fetchAll(() => supabase.from('site_events').select('props,created_at').eq('site','johrei').eq('event_type','pageview').gte('created_at', since)),
     // Culto Mensal: aberturas. Fetcha todos os cta de johrei e
@@ -90,7 +92,13 @@ async function loadJohreiAnalytics() {
     supabase.rpc('admin_guia_visitas_atualizar').then(() => fetchAll(() => supabase.from('guia_visitas')
       .select('anon_id,secoes')
       .gte('inicio', secoesDesde)
-      .order('inicio').order('session_id'), null))
+      .order('inicio').order('session_id'), null)),
+    // Condições consultadas: soma por dia e condição, SEM identificador de
+    // aparelho ou visita (guia_do_johrei: supabase/migrations/guia_condicao_contagem.sql).
+    fetchAll(() => supabase.from('guia_condicao_contagem')
+      .select('dia,condicao,origem,consultas')
+      .gte('dia', condDesde)
+      .order('dia').order('condicao').order('origem'), null)
   ]);
 
   if (rpcRes.error) {
@@ -706,11 +714,21 @@ async function loadJohreiAnalytics() {
   const focalRows = (cmOpensRes.data || []).filter(r => (r.props || {}).label === 'focal_point');
   const focalCount = focalRows.length;
   const focalUniques = new Set(focalRows.map(r => r.anon_id)).size;
+  // Quais condições: vêm da tabela de contagem anônima (soma por dia, sem
+  // identificador). O evento `cta` acima não leva mais o nome da condição.
+  // Se a tabela ainda não existir (SQL não rodado), cai no jeito antigo.
   const focalByCond = {};
-  focalRows.forEach(r => {
-    const c = (r.props || {}).condicao || '(sem rótulo)';
-    focalByCond[c] = (focalByCond[c] || 0) + 1;
-  });
+  if (!condContagemRes.error) {
+    (condContagemRes.data || []).forEach(r => {
+      focalByCond[r.condicao] = (focalByCond[r.condicao] || 0) + (Number(r.consultas) || 0);
+    });
+  } else {
+    focalRows.forEach(r => {
+      const c = (r.props || {}).condicao;
+      if (c) focalByCond[c] = (focalByCond[c] || 0) + 1;
+    });
+  }
+  const focalCondCount = Object.keys(focalByCond).length;
   const focalTop = Object.entries(focalByCond).sort((a, b) => b[1] - a[1]).slice(0, 15);
   const focalTopRows = focalTop.map(([c, n]) =>
     `<tr><td class="ell" title="${esc(c)}">${esc(c)}</td><td class="num">${n.toLocaleString('pt-BR')}</td></tr>`
@@ -720,7 +738,7 @@ async function loadJohreiAnalytics() {
       <h3>📍 Pontos Focais consultados no mapa (${data.days_back}d)</h3>
       <div class="jr-cards" style="margin-bottom:0;">
         ${card(focalCount, 'Consultas de pontos focais', focalUniques)}
-        ${engCard(focalTop.length, 'Condições diferentes')}
+        ${engCard(focalCondCount, 'Condições diferentes')}
         ${engCard(focalCount > 0 ? (focalCount / Math.max(focalUniques, 1)).toFixed(1) : '—', 'Consultas / usuário')}
       </div>
       <div style="margin-top:16px;">

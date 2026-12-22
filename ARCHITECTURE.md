@@ -168,6 +168,29 @@ Tabelas principais:
 - O leitor busca o JSON do artigo direto do Storage (`storage.js`); anônimos caem em fetch local de fallback. `cacheControl` deve ser `public,max-age=0,must-revalidate` — `cacheControl:'0'` já causou restrição por egress (memória `storage-cachecontrol-egress`).
 - **Busca semântica** e **FTS** convivem: `search.js` no cliente escolhe o modo; o edge `search-semantic` faz o híbrido; `teachings_topics` guarda `tsv_pt` + `embedding`.
 
+### 3.5 Tabelas de outro site: a conferência da tradução do Mioshie Zenshu (`conf_*`)
+
+> **Estado em 22/12/2026:** migração **aplicada em produção** (colada no SQL Editor) e conferida com uma conta de corretor: as proteções abaixo respondem no projeto real. Só existem linhas de teste (obra `teste-sosho9`); a primeira carga das anotações de verdade ainda não foi feita. Nada no Caminho usa estas tabelas.
+
+O Mioshie Zenshu (outro site, repositório privado) tem uma ferramenta interna, a "conferência da tradução": o original japonês ao lado do português, com sugestões, notas e perguntas. Duas pessoas conferem ao mesmo tempo e precisam ver na hora o que a outra aprovou ou perguntou. Em vez de um projeto novo, as anotações ficam neste projeto, que já tem o login por e-mail e senha e o segredo `ANTHROPIC_API_KEY`. Os textos dos ensinamentos não vêm para cá.
+
+`supabase/migrations/conferencia_sync.sql` cria só coisas novas, com o prefixo `conf_`:
+
+| Tabela | Papel |
+|---|---|
+| `conf_membros` | Quem entra na conferência, o nome que aparece na tela e o papel (`corretor` ou `escritor`). Só muda pelo SQL Editor. |
+| `conf_anotacoes` | Uma linha por anotação: `dados` (jsonb), `status` em coluna própria, `removida` no lugar de apagar, quem e quando |
+| `conf_perguntas` | Uma linha por pergunta, com a resposta e a marca de resposta automática |
+| `conf_obras` | O que é da obra inteira (a página só lê) |
+
+- **Acesso separado do Caminho:** as regras usam `conf_e_membro()` e `conf_e_escritor()`, que leem `conf_membros`. Não usam `is_admin()` nem `user_profiles`: ser admin daqui não dá acesso à conferência, e ser membro dela não dá nada aqui. `anon` não tem permissão nenhuma; ninguém tem `DELETE` pela API.
+- **Carimbos pelo banco:** gatilhos `conf_*_carimbo` preenchem quem criou, quem mudou, quem aprovou e quando; o que a página mandar nesses campos é ignorado. `atualizado_em` é sempre a hora do banco (a página pede "o que mudou desde…").
+- **Realtime:** `conf_anotacoes` e `conf_perguntas` entram na publicação `supabase_realtime`. É o primeiro uso de Realtime no projeto; o site do Caminho continua sem usar.
+- **E-mails fora do repositório:** os membros são incluídos à mão, com o comando que está no fim da migração.
+- **Teste:** `tests/conferencia_sync.test.mjs` roda a migração num Postgres em miniatura (PGlite) com uma imitação dos papéis do Supabase e confere as regras. O PGlite não é dependência do projeto: sem ele (`CONF_PGLITE`, ver o alto do arquivo) os testes são pulados.
+- **O programa do Zenshu** (`scripts/conferencia_sync.py`, lá) baixa e sobe as anotações com uma conta própria de papel `escritor` e a chave pública; não usa a chave de serviço. Ele grava uma coluna por vez (`insert … on conflict do update` só com as colunas enviadas), e o teste cobre isso.
+- **A vir:** Edge Function `conferencia-perguntar` (irmã da `claude-review`, para membros da conferência). A página e os programas ficam no repositório do Zenshu (`docs/conferencia.md` de lá).
+
 ---
 
 ## 4. Pipeline de dados e conteúdo

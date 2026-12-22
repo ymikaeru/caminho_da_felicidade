@@ -251,7 +251,7 @@ async function recLoadList() {
       ? `Áudio${r.audio_path ? ' · ' + _escHtml(r.audio_path.split('/').pop()) : ''}`
       : isPoetry
         ? `Poesia · ${_escHtml(r.file)}`
-        : `${VOL_SHORT[r.vol] || r.vol} · ${_escHtml(r.file)}#${r.topic_idx}`;
+        : `${_escHtml(VOL_SHORT[r.vol] || r.vol)} · ${_escHtml(r.file)}#${r.topic_idx}`;
     const expired = r.expires_at && new Date(r.expires_at) <= now;
     const archived = !!r.archived_at;
     const inactive = expired || archived;
@@ -396,7 +396,7 @@ async function recRunTeachingSearch() {
     return `
       <div onclick="recPickTeaching('${payload}')" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border); font-size:0.83rem;" onmouseover="this.style.background='var(--accent-soft, rgba(184,134,11,0.08))'" onmouseout="this.style.background=''">
         <div>${_escHtml(title)}</div>
-        <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">${VOL_SHORT[s.vol] || s.vol} · ${_escHtml(s.file)}#${idx}</div>
+        <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">${_escHtml(VOL_SHORT[s.vol] || s.vol)} · ${_escHtml(s.file)}#${idx}</div>
       </div>
     `;
   }).join('');
@@ -408,7 +408,7 @@ function recPickTeaching(payload) {
     _recPickedTeaching = JSON.parse(decodeURIComponent(payload));
   } catch (e) { return; }
   const picked = document.getElementById('rec-teaching-picked');
-  picked.innerHTML = `<strong>${_escHtml(_recPickedTeaching.title_pt)}</strong> <span style="color:var(--text-muted);">(${VOL_SHORT[_recPickedTeaching.vol] || _recPickedTeaching.vol} · ${_escHtml(_recPickedTeaching.file)}#${_recPickedTeaching.topic_idx})</span>`;
+  picked.innerHTML = `<strong>${_escHtml(_recPickedTeaching.title_pt)}</strong> <span style="color:var(--text-muted);">(${_escHtml(VOL_SHORT[_recPickedTeaching.vol] || _recPickedTeaching.vol)} · ${_escHtml(_recPickedTeaching.file)}#${_recPickedTeaching.topic_idx})</span>`;
   picked.style.display = 'block';
   document.getElementById('rec-teaching-suggestions').style.display = 'none';
   document.getElementById('rec-teaching-search').value = '';

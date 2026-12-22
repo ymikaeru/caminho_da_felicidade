@@ -40,6 +40,15 @@ serve(async (req) => {
 
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
 
+  // Só o banco dispara esta função (trigger trg_push_on_recommend, via pg_net).
+  // A chave anon é pública e passa pelo gateway, então o trigger manda também
+  // um segredo. Enquanto PUSH_WEBHOOK_SECRET não estiver configurado a função
+  // aceita qualquer chamada, como antes (ver push_webhook_secret.sql).
+  const expected = Deno.env.get('PUSH_WEBHOOK_SECRET');
+  if (expected && req.headers.get('x-push-secret') !== expected) {
+    return json({ error: 'unauthorized' }, 401);
+  }
+
   try {
     const VAPID_PUBLIC = Deno.env.get('VAPID_PUBLIC_KEY');
     const VAPID_PRIVATE = Deno.env.get('VAPID_PRIVATE_KEY');
@@ -111,6 +120,7 @@ serve(async (req) => {
 
     return json({ sent, users: perUser.size, pending: valid.length, cleaned: dead.length });
   } catch (e) {
-    return json({ error: String(e) }, 500);
+    console.error('send-push falhou:', e);
+    return json({ error: 'internal_error' }, 500);
   }
 });

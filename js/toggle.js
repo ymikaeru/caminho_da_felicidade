@@ -279,8 +279,13 @@ function renderHistory() {
       </div>`;
     }
 
-    return `<li><a href="${href}" class="search-result-item" onclick="closeHistory()"><div class="search-result-title">${_displayTitle} <span style="font-size:0.8rem; color:var(--text-muted);">(Vol ${vNum})</span></div><div class="search-result-context">${date}</div>${progressHtml}</a></li>`;
+    return `<li><a href="${_escAttr(href)}" class="search-result-item" onclick="closeHistory()"><div class="search-result-title">${_escAttr(_displayTitle)} <span style="font-size:0.8rem; color:var(--text-muted);">(Vol ${_escAttr(vNum)})</span></div><div class="search-result-context">${date}</div>${progressHtml}</a></li>`;
   }).join('');
+}
+
+// Título, arquivo e trecho vêm do localStorage / da nuvem: são texto, nunca HTML.
+function _escAttr(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 window.clearAllHistory = async function () {
@@ -346,7 +351,7 @@ function renderFavorites() {
   resultsEl.innerHTML = favorites.map(item => {
     const vNum = item.vol.replace('mioshiec', '');
     const fBase = item.file.replace('.html', '');
-    const topicIdx = item.topic || 0;
+    const topicIdx = Number(item.topic) || 0;
     let href;
     if (topicIdx > 0) {
       href = `${basePath}reader.html?vol=${item.vol}&file=${item.file}&topic=${topicIdx}`;
@@ -367,16 +372,16 @@ function renderFavorites() {
     let topicInfo = '';
     if (item.topicTitle && item.totalTopics > 1) {
       const cleanedTitle = item.topicTitle.replace(/^(Ensinamento|Orienta\u00e7\u00e3o|Palestra) de (Meishu-Sama|Mois\u00e9s)\s*[-:]?\s*/i, '').replace(/^["'](.*?)["']$/, '$1').trim();
-      topicInfo += `<div style="font-size:0.85rem; color:var(--text-main); margin-top:3px; font-style:italic;">\u201c${cleanedTitle}\u201d</div>`;
+      topicInfo += `<div style="font-size:0.85rem; color:var(--text-main); margin-top:3px; font-style:italic;">\u201c${_escAttr(cleanedTitle)}\u201d</div>`;
     }
     if (item.snippet) {
-      topicInfo += `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px; line-height:1.4; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${item.snippet}</div>`;
+      topicInfo += `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px; line-height:1.4; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${_escAttr(item.snippet)}</div>`;
     }
 
     return `<li>
       <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 24px; border-bottom: 1px solid var(--border);">
-        <a href="${href}" class="search-result-item" onclick="closeFavorites()" style="flex: 1; border-bottom: none;"><div class="search-result-title">${item.title || item.file} <span style="font-size:0.8rem; color:var(--text-muted);">(Vol ${vNum})</span>${topicBadge}</div>${topicInfo}<div class="search-result-context">${savedLabel} ${date}</div></a>
-        <button onclick="removeFavoriteFromModal('${item.vol}', '${item.file}', ${topicIdx})" style="background:none; border:none; cursor:pointer; padding:8px; display:flex; align-items:center; justify-content:center; border-radius:8px; color:var(--accent);">
+        <a href="${_escAttr(href)}" class="search-result-item" onclick="closeFavorites()" style="flex: 1; border-bottom: none;"><div class="search-result-title">${_escAttr(item.title || item.file)} <span style="font-size:0.8rem; color:var(--text-muted);">(Vol ${_escAttr(vNum)})</span>${topicBadge}</div>${topicInfo}<div class="search-result-context">${savedLabel} ${date}</div></a>
+        <button data-vol="${_escAttr(item.vol)}" data-file="${_escAttr(item.file)}" data-topic="${topicIdx}" onclick="removeFavoriteFromModal(this.dataset.vol, this.dataset.file, Number(this.dataset.topic))" style="background:none; border:none; cursor:pointer; padding:8px; display:flex; align-items:center; justify-content:center; border-radius:8px; color:var(--accent);">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
         </button>
       </div>

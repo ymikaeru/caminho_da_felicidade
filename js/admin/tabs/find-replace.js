@@ -15,9 +15,8 @@ function _frEsc(s) {
 }
 
 function _frStripHtml(html) {
-  const d = document.createElement('div');
-  d.innerHTML = html;
-  return (d.textContent || d.innerText || '').trim();
+  // Documento inerte (ver _stripHtmlText em translation-review.js).
+  return (new DOMParser().parseFromString(String(html ?? ''), 'text/html').body.textContent || '').trim();
 }
 
 // Retorna [{startIdx, endIdx}] para todas as ocorrências literais de needle em haystack

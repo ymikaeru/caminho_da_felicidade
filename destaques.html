@@ -485,7 +485,7 @@
         }
     </style>
 
-    <script src="js/toggle.js?v=46" defer></script>
+    <script src="js/toggle.js?v=47" defer></script>
     <script src="js/nav.js?v=89" defer></script>
     <script src="js/theme.js?v=3" defer></script>
     <script src="js/language.js?v=15" defer></script>
@@ -493,7 +493,7 @@
     <script src="js/search.min.js?v=58" defer></script>
     <script src="js/highlights.min.js?v=38" defer></script>
     <script src="site_data/global_index_titles.js?v=3" defer></script>
-    <script src="js/destaques-page.js?v=15" defer></script>
+    <script src="js/destaques-page.js?v=16" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const savedLang = localStorage.getItem('site_lang') || 'pt';
@@ -560,7 +560,7 @@
     </main>
 
     <script type="importmap">
-    {"imports":{"@supabase/supabase-js":"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"}}</script>
+    {"imports":{"@supabase/supabase-js":"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm"}}</script>
     <script type="module">
       import * as cloudSync from './js/sync.js?v=13';
       window._cloudSync = cloudSync;
@@ -573,7 +573,7 @@
       window._syncQueue = { init: initSyncQueue, queueSaveHighlight, queueRemoveHighlight, getStatus: getQueueStatus };
       initSyncQueue().catch(err => console.warn('[sync-queue] init failed:', err));
     </script>
-    <script type="module" src="js/login.js?v=16"></script>
+    <script type="module" src="js/login.js?v=17"></script>
     <script src="js/access.js?v=6"></script>
     <script src="js/reader-recommend.js?v=10" defer></script>
     <script src="js/modals.js?v=45"></script>

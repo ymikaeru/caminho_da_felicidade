@@ -278,7 +278,7 @@ async function loadPoetryAnalytics() {
       ? `<table><thead><tr><th>Usuário</th><th style="text-align:right;">Poemas</th><th>Obras</th><th>Último</th></tr></thead><tbody>${topSavers.map(s => `<tr>
             <td>${_escHtml(nameMap[s.user_id] || 'Desconhecido')}</td>
             <td class="num">${s.count}</td>
-            <td style="font-size:.78rem;">${[...s.files].map(f => f === 'yama-to-mizu' ? 'Yama' : f === 'warai-no-izumi' ? 'Warai' : f === 'akimaro-kineishu' ? 'Akemaro' : f).join(', ')}</td>
+            <td style="font-size:.78rem;">${[...s.files].map(f => f === 'yama-to-mizu' ? 'Yama' : f === 'warai-no-izumi' ? 'Warai' : f === 'akimaro-kineishu' ? 'Akemaro' : _escHtml(f)).join(', ')}</td>
             <td style="font-size:.78rem; color:var(--text-muted);">${fmtDate(s.lastAt)}</td>
           </tr>`).join('')
       }</tbody></table>`

@@ -105,8 +105,8 @@ function renderDuplicates() {
       <tbody>
         ${pairs.map((p, i) => {
           const sameFile = p.vol_a === p.vol_b && p.file_a === p.file_b;
-          const navA = `${VOL_SHORT[p.vol_a] || p.vol_a} · ${_dupEsc(p.file_a)}#${p.topic_idx_a}`;
-          const navB = `${VOL_SHORT[p.vol_b] || p.vol_b} · ${_dupEsc(p.file_b)}#${p.topic_idx_b}`;
+          const navA = `${_dupEsc(VOL_SHORT[p.vol_a] || p.vol_a)} · ${_dupEsc(p.file_a)}#${p.topic_idx_a}`;
+          const navB = `${_dupEsc(VOL_SHORT[p.vol_b] || p.vol_b)} · ${_dupEsc(p.file_b)}#${p.topic_idx_b}`;
           const warnA = p.file_topic_count_a > 2 ? ` <span title="arquivo tem ${p.file_topic_count_a} tópicos — apagar inteiro perderia outros" style="color:var(--text-muted); font-size:0.7rem;">(${p.file_topic_count_a})</span>` : '';
           const warnB = p.file_topic_count_b > 2 ? ` <span title="arquivo tem ${p.file_topic_count_b} tópicos — apagar inteiro perderia outros" style="color:var(--text-muted); font-size:0.7rem;">(${p.file_topic_count_b})</span>` : '';
           const sameFileBadge = sameFile ? ` <span title="par dentro do mesmo arquivo" style="color:var(--accent); font-size:0.65rem; font-weight:600; padding:1px 5px; border:1px solid var(--accent); border-radius:3px; vertical-align:middle;">MESMO ARQUIVO</span>` : '';
@@ -215,7 +215,7 @@ async function openDuplicateCompare(idx) {
         <span class="dup-side-label">Versão ${sideLetter}</span>
         <h3>${_dupEsc(title || '(sem título)')}</h3>
         <div class="dup-side-chips">
-          <span class="dup-chip">${volLabel}</span>
+          <span class="dup-chip">${_dupEsc(volLabel)}</span>
           <span class="dup-chip">${_dupEsc(file)}</span>
           <span class="dup-chip">topic ${topicIdx}</span>
           <span class="dup-chip" title="Tópicos totais no arquivo">${fileCount} no arq.</span>

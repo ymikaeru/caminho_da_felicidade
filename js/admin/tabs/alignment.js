@@ -98,7 +98,7 @@ function _render() {
       ? `<span class="align-tag" title="${_escHtml((it.flags || []).join(', '))}">revisar</span>` : '';
     html += `
       <div class="align-row">
-        <span class="align-vol">${VOL_SHORT[it.vol] || it.vol}</span>
+        <span class="align-vol">${_escHtml(VOL_SHORT[it.vol] || it.vol)}</span>
         <span class="align-rowtitle" title="${_escHtml(it.file)}">${_escHtml(it.title || it.file)}</span>
         ${badge}
         <button class="align-review-btn" onclick="alignCompare(${i})">Comparar →</button>
@@ -127,7 +127,7 @@ window.alignCompare = async function (i) {
     const top = `
       <div class="align-review-top">
         <button class="align-back" onclick="loadAlignment()">← Voltar à lista</button>
-        <span class="align-vol">${VOL_SHORT[it.vol] || it.vol}</span>
+        <span class="align-vol">${_escHtml(VOL_SHORT[it.vol] || it.vol)}</span>
         <span class="align-rowtitle">${_escHtml(it.title || it.file)}</span>
         <span class="align-file">${_escHtml(it.file)} · t${it.topic_idx}</span>
       </div>`;

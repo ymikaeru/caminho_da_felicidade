@@ -485,7 +485,7 @@ async function openSpread(note) {
     <div class="tn-sp-head"><h3>${title} (${list.length})</h3>
       <button type="button" class="report-verify-btn" data-tn-ed="mark-all" data-list="${key}">Marcar todos</button></div>
     ${list.map(x => `<label class="tn-sp-row"><input type="checkbox" data-list="${key}" value="${mine.list.indexOf(x)}">
-      <span><span class="tn-sp-title"><span class="report-vol">${VOL_SHORT[x.vol] || x.vol}</span> ${_escHtml(x.title)}</span>
+      <span><span class="tn-sp-title"><span class="report-vol">${_escHtml(VOL_SHORT[x.vol] || x.vol)}</span> ${_escHtml(x.title)}</span>
       <span class="tn-sp-quote">…${_escHtml(x.before)}<mark>${_escHtml(x.quote)}</mark>${_escHtml(x.after)}…</span></span></label>`).join('')}` : '';
   const sure = mine.list.filter(x => x.hasJa), other = mine.list.filter(x => !x.hasJa);
   $('tnSpread').innerHTML = `

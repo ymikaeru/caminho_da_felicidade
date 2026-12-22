@@ -95,7 +95,7 @@ function _renderGuiaReports() {
         <div class="lbl">Artigos distintos</div>
       </div>
       <div class="report-summary-item">
-        <div class="val">${topTab ? (GUIA_TAB_LABELS[topTab[0]] || topTab[0]) : '—'}</div>
+        <div class="val">${topTab ? _escHtml(GUIA_TAB_LABELS[topTab[0]] || topTab[0]) : '—'}</div>
         <div class="lbl">Aba com mais reportes</div>
       </div>
       <div class="report-summary-item">
@@ -133,7 +133,7 @@ function _renderGuiaReports() {
     try {
       if (r.page_url) {
         const u = new URL(r.page_url);
-        if (u.hostname.endsWith('.cmu.org.br')) {
+        if (u.protocol === 'https:' && u.hostname.endsWith('.cmu.org.br')) {
           previewUrl = r.page_url; // prod URL, usa como está (já tem ?item=<slug>)
         } else {
           // localhost / outro — troca só a origem+path, preserva query

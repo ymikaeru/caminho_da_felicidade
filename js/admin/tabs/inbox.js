@@ -76,7 +76,7 @@ function _renderCard(m, now) {
     : (m.title_pt || m.title_snapshot || '(sem título)');
   const refLine = isPoem
     ? `Poesia · ${_escHtml(m.file)}`
-    : `${VOL_SHORT[m.vol] || m.vol} · ${_escHtml(m.file)}#${m.topic_idx}`;
+    : `${_escHtml(VOL_SHORT[m.vol] || m.vol)} · ${_escHtml(m.file)}#${m.topic_idx}`;
   const openHref = isPoem
     ? `${encodeURIComponent(m.file)}.html?poem=${encodeURIComponent(m.poem_topic_id || '')}&hl_scroll=1`
     : `reader.html?vol=${encodeURIComponent(m.vol)}&file=${encodeURIComponent(m.file)}&topic=${encodeURIComponent(m.topic_idx)}`;

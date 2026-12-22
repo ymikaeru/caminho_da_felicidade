@@ -343,7 +343,7 @@ async function loadRoleDistribution() {
     const pctTotal = Math.round(count / total * 100);
     return `
       <div class="chart-bar">
-        <div class="chart-bar-label">${role}</div>
+        <div class="chart-bar-label">${_escHtml(role)}</div>
         <div class="chart-bar-track"><div class="chart-bar-fill" style="width:${pct}%"></div></div>
         <div class="chart-bar-value">${count} (${pctTotal}%)</div>
       </div>`;

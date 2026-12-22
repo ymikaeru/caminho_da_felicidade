@@ -70,11 +70,28 @@ function expandQueryWithAliases(q: string, aliases: Map<string, string>): string
   });
 }
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// Mesma lista das outras funções: só o site oficial (e localhost, para
+// desenvolvimento) pode chamar esta função a partir de um navegador.
+const ALLOWED_ORIGINS = [
+  'https://www.cmu.org.br',
+  'https://cmu.org.br',
+];
+
+function corsFor(req: Request) {
+  const origin = req.headers.get('Origin') || '';
+  const isLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  const allowed = ALLOWED_ORIGINS.includes(origin) || isLocalhost;
+  return {
+    'Access-Control-Allow-Origin': allowed ? origin : ALLOWED_ORIGINS[0],
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  };
+}
+
+// Teto do texto da busca. Cada chamada paga embedding + rerank no Voyage,
+// e o custo cresce com o tamanho do texto.
+const MAX_QUERY_CHARS = 200;
 
 async function embedQuery(q: string): Promise<number[] | null> {
   const key = Deno.env.get('VOYAGE_API_KEY');
@@ -151,6 +168,7 @@ async function rerankCandidates(
 }
 
 serve(async (req) => {
+  const corsHeaders = corsFor(req);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') {
     return new Response('Method not allowed', { status: 405, headers: corsHeaders });
@@ -163,8 +181,8 @@ serve(async (req) => {
   const timings: Record<string, number> = {};
   const ms = (from: number) => Math.round(performance.now() - from);
 
-  // Forward JWT do usuário — RPC é security invoker e usa auth.uid() em
-  // _user_blocks() pra filtrar permissões.
+  // Forward JWT do usuário — a RPC usa auth.uid() em _user_blocks() pra
+  // filtrar permissões.
   const authHeader = req.headers.get('Authorization') || '';
   if (!authHeader.startsWith('Bearer ')) {
     return new Response(JSON.stringify({ error: 'missing auth' }), {
@@ -180,7 +198,7 @@ serve(async (req) => {
     });
   }
 
-  const q = (body.q || '').trim();
+  const q = String(body.q || '').trim().slice(0, MAX_QUERY_CHARS);
   const lang = body.lang === 'ja' ? 'ja' : 'pt';
   const scope = ['all', 'title', 'content'].includes(body.scope || '') ? body.scope : 'all';
   const max_results = Math.min(Math.max(parseInt(String(body.max_results ?? 50), 10) || 50, 1), 100);
@@ -199,6 +217,15 @@ serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false },
     }
   );
+
+  // Só usuário logado. A chave anon é pública e passa pelo gateway: sem
+  // esta checagem qualquer script gastaria o Voyage em nome do site.
+  const { data: { user } } = await supabase.auth.getUser(authHeader.slice(7));
+  if (!user) {
+    return new Response(JSON.stringify({ error: 'unauthorized' }), {
+      status: 401, headers: { ...corsHeaders, 'content-type': 'application/json' },
+    });
+  }
 
   // Aliases + embed em PARALELO — são duas chamadas de I/O independentes
   // (aliases vai pro Postgres, embed vai pra Voyage API). Sequencial elas

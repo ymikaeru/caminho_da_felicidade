@@ -32,6 +32,10 @@ RETURNS TABLE(
 )
 LANGUAGE plpgsql
 STABLE
+-- DEFINER: teachings_topics é admin-only no RLS; sem isto a busca volta vazia
+-- para quem não é admin (ver security_fixes_2026_12.sql, bloco 4).
+SECURITY DEFINER
+SET search_path = public, extensions
 SET statement_timeout TO '15s'
 AS $function$
 #variable_conflict use_column
@@ -154,5 +158,7 @@ begin
 end;
 $function$;
 
+REVOKE EXECUTE ON FUNCTION public.search_teachings_literal(text, text, integer, text)
+  FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.search_teachings_literal(text, text, integer, text)
-  TO authenticated, anon;
+  TO authenticated, service_role;

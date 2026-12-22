@@ -223,8 +223,8 @@ async function loadDisciplesAnalytics() {
     };
     let suspiciousCount = 0;
     const progressBodyRows = progressRows.map(p => {
-      const tot = p.total_topics || 0;
-      const idx = (p.topic_index ?? 0);
+      const tot = Number(p.total_topics) || 0;
+      const idx = Number(p.topic_index) || 0;
       const chap = tot > 0 ? `${idx + 1} de ${tot}` : '—';
       const pct = (tot > 0) ? ((idx + 1) / tot) * 100 : (p.progress_pct || 0);
       const secs = p.time_spent_seconds || 0;

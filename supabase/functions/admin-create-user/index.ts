@@ -60,6 +60,11 @@ serve(async (req) => {
       return json({ error: 'Acesso restrito a administradores' }, 403);
     }
 
+    // Allowlist de admins (is_admin_uid, admin_hardening_2026_12.sql). Se a função
+    // ainda não existe no banco, a chamada dá erro e vale só o cargo, como antes.
+    const { data: allowed, error: allowErr } = await supabaseAdmin.rpc('is_admin_uid', { p_uid: user.id });
+    if (!allowErr && allowed !== true) return json({ error: 'Acesso restrito a administradores' }, 403);
+
     const { email, password, display_name, preferred_lang } = await req.json();
 
     if (!email || !password) {

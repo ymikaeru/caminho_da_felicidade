@@ -17,31 +17,31 @@ import './admin/tabs/calendar.js?v=9';
 import './admin/tabs/landing-poem.js?v=4';
 import './admin/tabs/announcements.js?v=7';
 import './admin/tabs/access-info.js?v=2';
-import './admin/tabs/find-replace.js?v=2';
-import './admin/tabs/duplicates.js';
-import './admin/tabs/analytics-search.js?v=2';
+import './admin/tabs/find-replace.js?v=3';
+import './admin/tabs/duplicates.js?v=2';
+import './admin/tabs/analytics-search.js?v=3';
 import './admin/tabs/analytics-discovery.js?v=3';
-import './admin/tabs/analytics-disciples.js?v=2';
-import './admin/tabs/analytics-poetry.js?v=2';
+import './admin/tabs/analytics-disciples.js?v=3';
+import './admin/tabs/analytics-poetry.js?v=3';
 import './admin/tabs/analytics-mapa.js?v=2';
-import './admin/tabs/analytics-johrei.js?v=17';
+import './admin/tabs/analytics-johrei.js?v=18';
 import './admin/tabs/guia-antes-depois.js?v=3';
-import './admin/tabs/analytics-landing.js?v=2';
+import './admin/tabs/analytics-landing.js?v=3';
 import './admin/tabs/analytics-audio.js?v=8';
-import './admin/tabs/highlights-saved.js?v=4';
-import './admin/tabs/users-permissions.js?v=9';
-import './admin/tabs/analytics.js?v=28';
-import './admin/tabs/translator-notes.js?v=4';
+import './admin/tabs/highlights-saved.js?v=5';
+import './admin/tabs/users-permissions.js?v=10';
+import './admin/tabs/analytics.js?v=29';
+import './admin/tabs/translator-notes.js?v=5';
 import './admin/tabs/claude-review.js?v=7';
 import './admin/tabs/correction-queue.js?v=5';
-import './admin/tabs/translation-review.js?v=12';
-import './admin/tabs/translation-review-guia.js?v=2';
+import './admin/tabs/translation-review.js?v=13';
+import './admin/tabs/translation-review-guia.js?v=3';
 import './admin/tabs/disciples-reports.js?v=4';
 import './admin/tabs/partial-citations.js?v=26';
-import './admin/tabs/recommendations.js?v=17';
-import './admin/tabs/inbox.js?v=3';
+import './admin/tabs/recommendations.js?v=18';
+import './admin/tabs/inbox.js?v=4';
 import './admin/tabs/poetry-versions.js?v=5';
-import './admin/tabs/alignment.js?v=19';
+import './admin/tabs/alignment.js?v=20';
 
 // Expõe o client no window pra scripts não-módulo (ex.: reader-recommend.js,
 // o modal do aviãozinho reusado em "Repassar a todos" na Caixa de Entrada).
@@ -368,8 +368,12 @@ async function runAdminPinGate() {
           setTimeout(onCancel, 1200);
           return;
         }
-        msg.textContent = 'Falha: ' + (err.message || err);
+        // 5 erros seguidos bloqueiam o PIN por 15 min (admin_hardening_2026_12.sql).
+        msg.textContent = String(err?.message || err).includes('pin_locked')
+          ? 'Muitas tentativas erradas. Aguarde 15 minutos e tente de novo.'
+          : 'Falha: ' + (err.message || err);
         msg.classList.add('err');
+        input.value = '';
         setBusy(false);
       }
     };
@@ -435,16 +439,31 @@ window.adminLeave = async function adminLeave(ev, dest) {
 
 // Trocar PIN a partir do painel (chamado pela UI da aba Usuários).
 window.changeAdminPin = async function changeAdminPin() {
+  const locked = (e) => String(e?.message || e).includes('pin_locked');
+  const LOCKED_MSG = 'Muitas tentativas erradas. Aguarde 15 minutos e tente de novo.';
   const cur = prompt('PIN atual (deixe em branco se ainda não definiu):') || '';
-  if (cur) {
-    const { data: ok, error } = await supabase.rpc('verify_admin_pin', { pin: cur });
-    if (error) { alert('Erro: ' + error.message); return; }
-    if (!ok) { alert('PIN atual incorreto.'); return; }
-  }
   const nv = prompt('Novo PIN (4 a 12 dígitos):') || '';
   if (!/^[0-9]{4,12}$/.test(nv)) { alert('PIN inválido (4 a 12 dígitos numéricos).'); return; }
-  const { error } = await supabase.rpc('set_admin_pin', { new_pin: nv });
-  if (error) { alert('Erro: ' + error.message); return; }
+  // O servidor confere o PIN atual (set_admin_pin(new_pin, old_pin)); conferir
+  // só aqui no navegador não protegia nada.
+  let { data: ok, error } = await supabase.rpc('set_admin_pin', { new_pin: nv, old_pin: cur || null });
+  if (error && error.code === 'PGRST202') {
+    // Banco ainda com a função antiga, de um parâmetro só.
+    if (cur) {
+      const v = await supabase.rpc('verify_admin_pin', { pin: cur });
+      if (v.error) { alert(locked(v.error) ? LOCKED_MSG : 'Erro: ' + v.error.message); return; }
+      if (!v.data) { alert('PIN atual incorreto.'); return; }
+    }
+    ({ data: ok, error } = await supabase.rpc('set_admin_pin', { new_pin: nv }));
+  }
+  if (error) {
+    const m = String(error.message || '');
+    alert(locked(error) ? LOCKED_MSG
+      : m.includes('old_pin_required') ? 'Informe o PIN atual para trocar.'
+      : 'Erro: ' + m);
+    return;
+  }
+  if (ok === false) { alert('PIN atual incorreto.'); return; }
   alert('PIN atualizado.');
 };
 

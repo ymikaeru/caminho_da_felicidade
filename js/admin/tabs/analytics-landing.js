@@ -5,6 +5,7 @@
 import Chart from 'chart.js/auto';
 import { supabase } from '../../supabase-config.js';
 import { fetchAll } from '../fetch-all.js';
+import { _escHtml } from '../shared/helpers.js';
 
 let _lpChart = null;
 
@@ -25,7 +26,7 @@ async function loadLandingAnalytics() {
   if (rpcRes.error) {
     const msg = /Not authorized|42501/i.test(rpcRes.error.message)
       ? 'Sem permissão de admin para ver esta seção.'
-      : `Erro: ${rpcRes.error.message}`;
+      : `Erro: ${_escHtml(rpcRes.error.message)}`;
     dash.innerHTML = `<div class="loading" style="color:#e05252;">${msg}</div>`;
     return;
   }
@@ -69,12 +70,12 @@ async function loadLandingAnalytics() {
 
   const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
   const card = (v, label, uniques) => `<div class="lp-card">
-    <div class="v">${(v ?? 0).toLocaleString('pt-BR')}</div>
+    <div class="v">${(Number(v) || 0).toLocaleString('pt-BR')}</div>
     <div class="s">${label}</div>
-    ${uniques != null ? `<div class="u">${uniques.toLocaleString('pt-BR')} únicos</div>` : ''}
+    ${uniques != null ? `<div class="u">${(Number(uniques) || 0).toLocaleString('pt-BR')} únicos</div>` : ''}
   </div>`;
   const engCard = (v, label, suffix) => `<div class="lp-card">
-    <div class="v">${v == null ? '—' : (typeof v === 'number' ? v.toLocaleString('pt-BR') : v)}${suffix || ''}</div>
+    <div class="v">${v == null ? '—' : (typeof v === 'number' ? v.toLocaleString('pt-BR') : esc(v))}${suffix || ''}</div>
     <div class="s">${label}</div>
   </div>`;
   const fmtTime = s => {

@@ -98,55 +98,6 @@ async function logout() {
   localStorage.removeItem('mioshieSyncQueue');
 }
 
-async function signup(email, password, displayName, authCode) {
-  if (authCode) {
-    const { data: codeData, error: codeError } = await supabase
-      .from('auth_codes')
-      .select('id, used_by')
-      .eq('code', authCode)
-      .eq('active', true)
-      .single();
-
-    if (codeError || !codeData) {
-      throw new Error('Código de autorização inválido ou expirado.');
-    }
-
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim().toLowerCase(),
-      password,
-      options: {
-        data: {
-          display_name: displayName || email.split('@')[0],
-          role: 'user'
-        }
-      }
-    });
-
-    if (error) throw error;
-
-    await supabase
-      .from('auth_codes')
-      .update({ used_by: email.trim().toLowerCase(), used_at: new Date().toISOString(), active: false })
-      .eq('id', codeData.id);
-
-    return data.user;
-  } else {
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim().toLowerCase(),
-      password,
-      options: {
-        data: {
-          display_name: displayName || email.split('@')[0],
-          role: 'user'
-        }
-      }
-    });
-
-    if (error) throw error;
-    return data.user;
-  }
-}
-
 // ============================================================
 // Password reset
 // ============================================================
@@ -249,7 +200,6 @@ export {
   initAuth,
   login,
   logout,
-  signup,
   resetPassword,
   isLoggedIn,
   isAdmin,

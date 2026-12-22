@@ -6,6 +6,7 @@
 import Chart from 'chart.js/auto';
 import { supabase } from '../../supabase-config.js';
 import { fetchAll } from '../fetch-all.js';
+import { _escHtml } from '../shared/helpers.js';
 import { LANCAMENTO_MS, SECOES } from '../guia-comparacao.js?v=3';
 
 let _jrChart = null;
@@ -95,7 +96,7 @@ async function loadJohreiAnalytics() {
   if (rpcRes.error) {
     const msg = /Not authorized|42501/i.test(rpcRes.error.message)
       ? 'Sem permissão de admin para ver esta seção.'
-      : `Erro: ${rpcRes.error.message}`;
+      : `Erro: ${_escHtml(rpcRes.error.message)}`;
     dash.innerHTML = `<div class="loading" style="color:#e05252;">${msg}</div>`;
     return;
   }
@@ -254,7 +255,7 @@ async function loadJohreiAnalytics() {
   // sessão é CAPADO na duração do áudio daquela sessão ("quanto do áudio foi
   // ouvido", teto 100%) — sem o cap a manchete marcava 112% e parecia bug.
   // duration_seconds vem nos eventos; fallback = qualquer duração válida.
-  const cmDuration = (cmAudio.find(r => (r.props || {}).duration_seconds)?.props?.duration_seconds) || 0;
+  const cmDuration = Number(cmAudio.find(r => (r.props || {}).duration_seconds)?.props?.duration_seconds) || 0;
   const cmMeasuredTotals = Object.entries(cmPlayedBySession).map(([sid, total]) => {
     const dur = cmDurBySession[sid] || cmDuration || 0;
     return dur ? Math.min(total, dur) : total;
@@ -341,7 +342,7 @@ async function loadJohreiAnalytics() {
   const dirPlayCount = dirAudio.filter(r => r.event_type === 'audio_play').length; // total bruto de plays
   const dirCompletedUniques = Object.keys(dirCompletedByAnon).length;
   // Tempo por sessão capado na duração (re-escutas contam como 100%).
-  const dirDuration = (dirAudio.find(r => (r.props || {}).duration_seconds)?.props?.duration_seconds) || 0;
+  const dirDuration = Number(dirAudio.find(r => (r.props || {}).duration_seconds)?.props?.duration_seconds) || 0;
   const dirMeasuredTotals = Object.entries(dirPlayedBySession).map(([sid, total]) => {
     const dur = dirDurBySession[sid] || dirDuration || 0;
     return dur ? Math.min(total, dur) : total;
@@ -385,7 +386,7 @@ async function loadJohreiAnalytics() {
       }
     });
     // Tempo por sessão capado na duração (re-escutas contam como 100%).
-    const duration = (audio.find(r => (r.props || {}).duration_seconds)?.props?.duration_seconds) || 0;
+    const duration = Number(audio.find(r => (r.props || {}).duration_seconds)?.props?.duration_seconds) || 0;
     const measured = Object.entries(playedBySession).map(([sid, total]) => {
       const dur = durBySession[sid] || duration || 0;
       return dur ? Math.min(total, dur) : total;
@@ -430,12 +431,12 @@ async function loadJohreiAnalytics() {
   };
   const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
   const card = (v, label, uniques) => `<div class="jr-card">
-    <div class="v">${(v ?? 0).toLocaleString('pt-BR')}</div>
+    <div class="v">${(Number(v) || 0).toLocaleString('pt-BR')}</div>
     <div class="s">${label}</div>
-    ${uniques != null ? `<div class="u">${uniques.toLocaleString('pt-BR')} únicos</div>` : ''}
+    ${uniques != null ? `<div class="u">${(Number(uniques) || 0).toLocaleString('pt-BR')} únicos</div>` : ''}
   </div>`;
   const engCard = (v, label, suffix, sub) => `<div class="jr-card">
-    <div class="v">${v == null ? '—' : (typeof v === 'number' ? v.toLocaleString('pt-BR') : v)}${suffix || ''}</div>
+    <div class="v">${v == null ? '—' : (typeof v === 'number' ? v.toLocaleString('pt-BR') : esc(v))}${suffix || ''}</div>
     <div class="s">${label}</div>
     ${sub ? `<div class="u">${sub}</div>` : ''}
   </div>`;
@@ -507,7 +508,7 @@ async function loadJohreiAnalytics() {
   const apRows = apostilaPrintRes.data || [];
   const apPrintCount = apRows.length;
   const apUniques = new Set(apRows.map(r => r.anon_id)).size;
-  const apTotalArticles = apRows.reduce((s, r) => s + (r.props?.items_count || 0), 0);
+  const apTotalArticles = apRows.reduce((s, r) => s + (Number(r.props?.items_count) || 0), 0);
   const apArticleFreq = {};
   apRows.forEach(r => {
     const ids = (r.props?.items || '').split(',').filter(Boolean);

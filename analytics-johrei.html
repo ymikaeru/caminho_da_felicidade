@@ -72,7 +72,7 @@
   <script type="importmap">
   {
     "imports": {
-      "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",
+      "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm",
       "chart.js/auto": "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/auto/+esm"
     }
   }
@@ -105,7 +105,8 @@
         const msg = /Not authorized|42501/i.test(error.message)
           ? 'Sua conta não tem permissão de admin.'
           : `Erro: ${error.message}`;
-        dashboardEl.innerHTML = `<div class="err">${msg}</div>`;
+        dashboardEl.innerHTML = '<div class="err"></div>';
+        dashboardEl.firstChild.textContent = msg;
         return;
       }
       render(data);

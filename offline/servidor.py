@@ -344,9 +344,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def _private(self):
         # Contas, dados pessoais e o historico do git nunca saem pela rede.
-        p = self.path.split('?', 1)[0].replace('\\', '/').lower()
-        p = '/' + p.lstrip('/')
-        return p.startswith('/_dados') or p.startswith('/.git') or p == '/servidor.py'
+        # A decisao e sobre o arquivo que o servidor vai de fato abrir, e nao
+        # sobre o texto do pedido: translate_path desfaz %5F, "./" e "..", e
+        # realpath desfaz atalhos e nomes curtos do Windows. Comparar o texto
+        # cru deixava passar /%5Fdados/contas.json e /./_dados/...
+        try:
+            real = os.path.realpath(self.translate_path(self.path))
+        except Exception:
+            return True
+        root = os.path.realpath(ROOT)
+        if real == root:
+            return False
+        if not real.startswith(root + os.sep):
+            return True
+        # Sem maiusculas e sem ponto/espaco no fim: no Windows e no Mac
+        # "_DADOS" e "_dados." abrem a mesma pasta.
+        rel = os.path.relpath(real, root)
+        if ':' in rel:              # "arquivo::$DATA" (fluxos do NTFS)
+            return True
+        parts = [c.lower().rstrip('. ') for c in rel.split(os.sep)]
+        if parts[0] in ('_dados', '__pycache__') or parts == ['servidor.py']:
+            return True
+        return any(c.startswith('.') for c in parts)   # .git, .gitignore, .env...
 
     def send_json(self, obj, status=200):
         body = json.dumps(obj, ensure_ascii=False).encode('utf-8')

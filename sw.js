@@ -26,7 +26,12 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || 'recomendacoes.html', self.registration.scope).href;
+  // Só abre páginas do próprio site: a URL vem do payload do push e não pode
+  // levar para outro domínio.
+  const fallback = new URL('recomendacoes.html', self.registration.scope);
+  let dest;
+  try { dest = new URL(event.notification.data?.url || fallback.href, self.registration.scope); } catch (_) { dest = fallback; }
+  const target = (dest.origin === self.location.origin ? dest : fallback).href;
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const w of wins) {

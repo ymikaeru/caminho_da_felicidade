@@ -49,6 +49,10 @@ serve(async (req: Request) => {
     if (authError || !user) return json({ error: 'Token inválido' }, 401);
     const { data: profile } = await db.from('user_profiles').select('role').eq('id', user.id).single();
     if (profile?.role !== 'admin') return json({ error: 'Acesso restrito a administradores' }, 403);
+    // Allowlist de admins (is_admin_uid, admin_hardening_2026_12.sql). Se a função
+    // ainda não existe no banco, a chamada dá erro e vale só o cargo, como antes.
+    const { data: allowed, error: allowErr } = await db.rpc('is_admin_uid', { p_uid: user.id });
+    if (!allowErr && allowed !== true) return json({ error: 'Acesso restrito a administradores' }, 403);
 
     const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
     if (!apiKey) return json({ error: 'ANTHROPIC_API_KEY não configurada no servidor' }, 500);

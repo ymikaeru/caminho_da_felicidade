@@ -395,7 +395,7 @@ function injectLogoutButton() {
     const panel = document.querySelector('.mobile-nav-body');
     if (!panel) return;
 
-    if (isAdminUser() && !window.location.pathname.includes('admin.html')) {
+    if (isAdminUser() && !window.location.pathname.includes('admin-supabase.html')) {
       const adminDivider = document.createElement('div');
       adminDivider.className = 'mobile-nav-divider';
       const adminBtn = document.createElement('a');

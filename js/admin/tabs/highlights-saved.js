@@ -472,7 +472,7 @@ async function loadUserSaved(userId, userName) {
   }
 
   // Bolinha de cor da pasta + etiqueta usada nos cards e no resumo.
-  const dot = (c) => `<span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:${c ? _escHtml(c) : 'transparent'}; ${c ? '' : 'border:1px solid var(--border);'} flex-shrink:0;"></span>`;
+  const dot = (c) => `<span style="display:inline-block; width:9px; height:9px; border-radius:50%; background:${c && /^[#\w(),.%\s-]{1,40}$/.test(c) ? _escHtml(c) : 'transparent'}; ${c ? '' : 'border:1px solid var(--border);'} flex-shrink:0;"></span>`;
   const folderTag = (fid) => {
     const fo = fid ? folderMap.get(fid) : null;
     if (!fo) return '';

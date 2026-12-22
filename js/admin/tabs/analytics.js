@@ -14,9 +14,9 @@ import { VOL_SHORT } from '../shared/constants.js';
 import { allUsers, _adminIds, volumeCategories } from '../shared/state.js';
 
 // Seções da aba extraídas p/ módulos-irmãos (mesma aba, só organização):
-import { loadRecentActivity, loadTopUsersRanking, loadEngagementProfiles, loadTopUsersByTime, loadRetentionRate } from './analytics-sections-users.js?v=3';
-import { loadArticleQuality, loadVolumePopularity, loadTopTeachings, loadCompletionRates, loadReadMarksStats, loadContentProtection, loadEngagementByVolume, loadPopularFavorites } from './analytics-sections-content.js?v=2';
-import { loadSessionStats, loadHeatmap, loadDeviceBreakdown, loadPushSubscribers, loadSyncStats, loadRoleDistribution, loadDailyActivityChart } from './analytics-sections-platform.js?v=3';
+import { loadRecentActivity, loadTopUsersRanking, loadEngagementProfiles, loadTopUsersByTime, loadRetentionRate } from './analytics-sections-users.js?v=4';
+import { loadArticleQuality, loadVolumePopularity, loadTopTeachings, loadCompletionRates, loadReadMarksStats, loadContentProtection, loadEngagementByVolume, loadPopularFavorites } from './analytics-sections-content.js?v=3';
+import { loadSessionStats, loadHeatmap, loadDeviceBreakdown, loadPushSubscribers, loadSyncStats, loadRoleDistribution, loadDailyActivityChart } from './analytics-sections-platform.js?v=4';
 
 // ── Markup da aba (movido de admin-supabase.html p/ manter o HTML enxuto) ──
 // Injetado no import do módulo: roda antes do corpo de admin.js (imports são

@@ -110,7 +110,7 @@ async function _renderRecentActivity() {
         const ensinamentoCell = readerHref
           ? `<a href="${readerHref}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:none;" title="Abrir o ensinamento numa nova aba — ${_escHtml(d.file)}">${_escHtml(title)} ↗</a>`
           : _escHtml(title);
-        return `<tr><td>${_escHtml(nameMap[d.user_id] || 'Desconhecido')}</td><td>${_escHtml(d.action || '')}</td><td>${VOL_SHORT[d.volume] || d.volume}</td><td style="font-size:0.82rem;">${ensinamentoCell}</td><td style="font-size:0.8rem; color:var(--text-muted);">${dateStr}</td></tr>`;
+        return `<tr><td>${_escHtml(nameMap[d.user_id] || 'Desconhecido')}</td><td>${_escHtml(d.action || '')}</td><td>${_escHtml(VOL_SHORT[d.volume] || d.volume)}</td><td style="font-size:0.82rem;">${ensinamentoCell}</td><td style="font-size:0.8rem; color:var(--text-muted);">${dateStr}</td></tr>`;
       }).join('')}</tbody>
     </table>${loadMoreBtn}`;
 

@@ -290,7 +290,7 @@ function renderUserList() {
       <div class="user-info">
         <div class="user-name">${nameEsc}
           <button class="reset-btn" onclick="event.stopPropagation(); openUserDetail('${idEsc}')" title="Ver progresso de leitura">📊 detalhes</button>
-          <button class="reset-btn" onclick="event.stopPropagation(); resetPassword('${idEsc}', '${emailEsc}')" title="Resetar senha">🔑 reset</button>
+          <button class="reset-btn" data-uid="${idEsc}" data-email="${emailEsc}" onclick="event.stopPropagation(); resetPassword(this.dataset.uid, this.dataset.email)" title="Resetar senha">🔑 reset</button>
         </div>
         <div class="user-email">${emailDisplay}</div>
         <div class="user-meta">Criado em ${createdEsc} · ${daysLabel}${lastVisitStr}</div>
@@ -383,7 +383,7 @@ async function openUserDetail(userId) {
       <div class="stat-card"><div class="stat-value">${hlCount || 0}</div><div class="stat-label">Destaques</div></div>
     </div>
     <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">
-      <strong>Restrições:</strong> ${(perms || []).map(p => `${VOL_SHORT[p.volume] || p.volume}: ${p.files === null ? 'todos' : p.files.length + ' arquivos'}`).join(', ') || 'Nenhuma'}
+      <strong>Restrições:</strong> ${(perms || []).map(p => `${_escHtml(VOL_SHORT[p.volume] || p.volume)}: ${p.files === null ? 'todos' : p.files.length + ' arquivos'}`).join(', ') || 'Nenhuma'}
     </p>
   `;
 
@@ -476,7 +476,7 @@ async function openUserDetail(userId) {
       const leuCell = p._scrollPct > 0
         ? `${p._scrollPct}%`
         : `<span style="color:var(--text-muted);" title="Sem dados de rolagem (leitura anterior a 13/05/2026 ou leitor sem captura de scroll)">—</span>`;
-      html += `<tr${rowStyle}><td>${VOL_SHORT[p.volume] || p.volume}</td><td style="font-size:0.82rem;" title="${_escHtml(p.file || '')}">${_escHtml(getFileTitle(p.volume, p.file))}</td><td${readStyle}>${leuCell}</td><td style="color:var(--text-muted);">${p._topicPct}%</td><td>${fmtDur(p._sec)}</td><td style="font-size:0.8rem; color:var(--text-muted);">${last}</td></tr>`;
+      html += `<tr${rowStyle}><td>${_escHtml(VOL_SHORT[p.volume] || p.volume)}</td><td style="font-size:0.82rem;" title="${_escHtml(p.file || '')}">${_escHtml(getFileTitle(p.volume, p.file))}</td><td${readStyle}>${leuCell}</td><td style="color:var(--text-muted);">${p._topicPct}%</td><td>${fmtDur(p._sec)}</td><td style="font-size:0.8rem; color:var(--text-muted);">${last}</td></tr>`;
     });
     html += `</tbody></table>`;
   }

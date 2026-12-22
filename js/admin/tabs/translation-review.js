@@ -77,8 +77,8 @@ async function loadReports(forceReload = false) {
 // state: 'pending' | 'corrected' | 'verified'
 function buildCard(r, state) {
   const date = new Date(r.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-  const escapedText = r.selected_text?.replace(/</g, '&lt;').replace(/>/g, '&gt;') || '';
-  const escapedDesc = r.description?.replace(/</g, '&lt;').replace(/>/g, '&gt;') || '';
+  const escapedText = _escHtml(r.selected_text || '');
+  const escapedDesc = _escHtml(r.description || '');
   const fileLabel = r.file ? getFileTitle(r.vol, r.file) : '—';
   const langLabel = r.lang === 'ja' ? '🇯🇵 Japonês' : '🇧🇷 Português';
   const topicIdx = r.topic_id != null
@@ -189,7 +189,7 @@ function buildCard(r, state) {
   return `
     <div class="report-card state-${state}" id="report-card-${r.id}">
       <div class="report-header">
-        <span class="report-vol">${VOL_SHORT[r.vol] || r.vol}</span>
+        <span class="report-vol">${_escHtml(VOL_SHORT[r.vol] || r.vol)}</span>
         <span class="report-file" title="${_escHtml(r.file || '')}">${_escHtml(fileLabel)}</span>
         ${topicIdx !== '' ? `<span class="report-topic-idx" title="Índice do tópico (data-p-idx)">#${topicIdx}</span>` : ''}
         ${(_prevSet && _prevSet.has(`${r.vol}/${r.file}/${topicIdx}`)) ? `<span class="report-prev-chip" title="Este artigo foi retraduzido — abra o editor para ver/comparar a versão anterior" onclick="openEditorFromReport('${r.id}')">↺ versão anterior</span>` : ''}
@@ -243,7 +243,7 @@ function renderGroup(list, state, headerPrefix, opts = {}) {
     const group = byVol[vol];
     if (!group || group.length === 0) continue;
     const volName = VOLUMES.find(v => v.key === vol)?.name || VOL_GROUP_NAME[vol] || VOL_SHORT[vol] || vol;
-    out += `<div class="report-group-label" style="${opts.labelStyle || ''}">${headerPrefix} ${volName} — ${group.length}</div>`;
+    out += `<div class="report-group-label" style="${opts.labelStyle || ''}">${headerPrefix} ${_escHtml(volName)} — ${group.length}</div>`;
     group.forEach(r => { out += buildCard(r, state); });
   }
   return out;
@@ -1851,9 +1851,9 @@ async function _captureCorrectionDiff() {
 
 function _stripHtmlText(html) {
   if (!html) return '';
-  const div = document.createElement('div');
-  div.innerHTML = html;
-  return div.textContent || '';
+  // DOMParser cria um documento inerte: nada carrega nem executa. Um <div>
+  // solto com innerHTML dispara <img onerror> mesmo fora da página.
+  return new DOMParser().parseFromString(String(html), 'text/html').body.textContent || '';
 }
 
 async function saveEditor() {

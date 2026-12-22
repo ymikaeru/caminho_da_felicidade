@@ -105,7 +105,7 @@ async function loadArticleQuality(days, since, shared) {
             <tr>
               <td>${i + 1}</td>
               <td style="text-align:left; font-size:0.82rem;" title="${_escHtml(r.volume)}/${_escHtml(r.file)}">${_escHtml(getFileTitle(r.volume, r.file))}</td>
-              <td style="text-align:left;">${VOL_SHORT[r.volume] || r.volume}</td>
+              <td style="text-align:left;">${_escHtml(VOL_SHORT[r.volume] || r.volume)}</td>
               <td>${r.views}</td>
               <td>${r.readers}</td>
               <td>${r.timeCount > 0 ? fmtTime(r.avgTime) : '—'}</td>
@@ -170,7 +170,7 @@ async function loadTopTeachings(days, since, shared) {
       <thead><tr><th>#</th><th>Ensinamento</th><th>Volume</th><th>Visualizações</th></tr></thead>
       <tbody>${sorted.map((item, i) => {
         const [vol, file] = item[0].split('/');
-        return `<tr><td>${i + 1}</td><td style="font-size:0.82rem;" title="${_escHtml(file)}">${_escHtml(getFileTitle(vol, file))}</td><td>${VOL_SHORT[vol] || vol}</td><td><strong>${item[1]}</strong></td></tr>`;
+        return `<tr><td>${i + 1}</td><td style="font-size:0.82rem;" title="${_escHtml(file)}">${_escHtml(getFileTitle(vol, file))}</td><td>${_escHtml(VOL_SHORT[vol] || vol)}</td><td><strong>${item[1]}</strong></td></tr>`;
       }).join('')}</tbody>
     </table>`;
 }
@@ -273,7 +273,7 @@ async function loadReadMarksStats(days, since, shared) {
           <td>${u.pubs.size}</td>
           <td>${u.vols.size}</td>
           <td style="font-size:0.8rem; color:var(--text-muted);">${dateStr}</td>
-          <td style="font-size:0.82rem;" title="${_escHtml(u.lastFile || '')}">${VOL_SHORT[u.lastVol] || u.lastVol || '—'} · ${_escHtml(title)}</td>
+          <td style="font-size:0.82rem;" title="${_escHtml(u.lastFile || '')}">${_escHtml(VOL_SHORT[u.lastVol] || u.lastVol || '—')} · ${_escHtml(title)}</td>
         </tr>`;
       }).join('')}</tbody>
     </table>`;
@@ -413,7 +413,7 @@ async function loadContentProtection(days, since) {
             <td style="font-weight:${u.copies ? '600' : '400'};">${u.copies}</td>
             <td style="font-weight:${u.prints ? '600' : '400'};">${u.prints}</td>
             <td style="font-size:0.8rem; color:var(--text-muted);">${dateStr}</td>
-            <td style="font-size:0.82rem;" title="${_escHtml(u.lastFile || '')}">${VOL_SHORT[u.lastVol] || u.lastVol || '—'} · ${_escHtml(title)}</td>
+            <td style="font-size:0.82rem;" title="${_escHtml(u.lastFile || '')}">${_escHtml(VOL_SHORT[u.lastVol] || u.lastVol || '—')} · ${_escHtml(title)}</td>
           </tr>`;
         }).join('')}</tbody>
       </table>`;
@@ -430,7 +430,7 @@ async function loadContentProtection(days, since) {
       const date = new Date(r.created_at);
       const dateStr = date.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' ' + date.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
       const text = r.metadata.text || '';
-      const length = r.metadata.length || text.length;
+      const length = Number(r.metadata.length) || String(text).length;
       return {
         name: nameMap[r.user_id] || 'Desconhecido',
         volLabel: VOL_SHORT[r.volume] || r.volume || '—',
@@ -596,7 +596,7 @@ async function loadPopularFavorites(days, since, shared) {
         return `<tr>
           <td>${i + 1}</td>
           <td style="font-size:0.82rem;" title="${_escHtml(item.file)}">${_escHtml(item.title)}</td>
-          <td>${VOL_SHORT[item.volume] || item.volume}</td>
+          <td>${_escHtml(VOL_SHORT[item.volume] || item.volume)}</td>
           <td><span class="fav-count ${countClass}">${item.favs}</span></td>
           <td><span class="fav-count ${countClass}">${item.highlights}</span></td>
           <td><strong>${total}</strong></td>

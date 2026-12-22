@@ -152,6 +152,7 @@ Tabelas principais:
 | `send-push` | Lê recomendações pendentes no banco, agrupa por usuário, envia Web Push, marca `push_notified_at` (idempotente) | VAPID (`VAPID_PUBLIC/PRIVATE_KEY`, `VAPID_SUBJECT`) |
 | `gemini-retrad` | Retradução com bijeção por ¶N | **Gemini `gemini-3.1-pro-preview`**, `GEMINI_API_KEY`; exige admin |
 | `gemini-suggest` | Sugestão/consulta LLM genérica | idem |
+| `conferencia-perguntar` | Responde a uma pergunta da conferência da tradução do Mioshie Zenshu (seção 3.5) e grava a resposta em `conf_perguntas`, marcada como automática | **Claude `claude-opus-5-6`**, `ANTHROPIC_API_KEY`; exige estar em `conf_membros` (não é o admin daqui) |
 | `sync-teaching-topic` | Webhook Storage→DB: baixa o JSON, extrai tópicos (`_shared/topic_normalize.mjs`), compara com o banco (`_shared/topic_sync_plan.mjs`) e só grava/re-embedda (Voyage, lotes ≤32) os tópicos com texto mudado ou embedding velho; registra o arquivo em `teachings_files_sync` | `SYNC_WEBHOOK_SECRET`, `VOYAGE_API_KEY` |
 
 > ⚠️ Se "Relacionados" volta vazio, a causa clássica é `VOYAGE_API_KEY` vencida no Edge (embedding falha → FTS-AND → zero). Ver memória `search-relacionados-edge-voyage-key`.
@@ -170,7 +171,7 @@ Tabelas principais:
 
 ### 3.5 Tabelas de outro site: a conferência da tradução do Mioshie Zenshu (`conf_*`)
 
-> **Estado em 22/12/2026:** migração **aplicada em produção** (colada no SQL Editor) e conferida com uma conta de corretor: as proteções abaixo respondem no projeto real. Só existem linhas de teste (obra `teste-sosho9`); a primeira carga das anotações de verdade ainda não foi feita. Nada no Caminho usa estas tabelas.
+> **Estado em 22/12/2026:** migração **aplicada em produção** (colada no SQL Editor) e conferida com uma conta de corretor: as proteções abaixo respondem no projeto real. A primeira carga das anotações de verdade foi feita no mesmo dia (oito obras); a obra `teste-sosho9` é a sala de teste. Nada no Caminho usa estas tabelas. A função `conferencia-perguntar` foi **publicada em 22/12/2026** e conferida na sala de teste com duas contas.
 
 O Mioshie Zenshu (outro site, repositório privado) tem uma ferramenta interna, a "conferência da tradução": o original japonês ao lado do português, com sugestões, notas e perguntas. Duas pessoas conferem ao mesmo tempo e precisam ver na hora o que a outra aprovou ou perguntou. Em vez de um projeto novo, as anotações ficam neste projeto, que já tem o login por e-mail e senha e o segredo `ANTHROPIC_API_KEY`. Os textos dos ensinamentos não vêm para cá.
 
@@ -189,7 +190,16 @@ O Mioshie Zenshu (outro site, repositório privado) tem uma ferramenta interna, 
 - **E-mails fora do repositório:** os membros são incluídos à mão, com o comando que está no fim da migração.
 - **Teste:** `tests/conferencia_sync.test.mjs` roda a migração num Postgres em miniatura (PGlite) com uma imitação dos papéis do Supabase e confere as regras. O PGlite não é dependência do projeto: sem ele (`CONF_PGLITE`, ver o alto do arquivo) os testes são pulados.
 - **O programa do Zenshu** (`scripts/conferencia_sync.py`, lá) baixa e sobe as anotações com uma conta própria de papel `escritor` e a chave pública; não usa a chave de serviço. Ele grava uma coluna por vez (`insert … on conflict do update` só com as colunas enviadas), e o teste cobre isso.
-- **A vir:** Edge Function `conferencia-perguntar` (irmã da `claude-review`, para membros da conferência). A página e os programas ficam no repositório do Zenshu (`docs/conferencia.md` de lá).
+- **Resposta automática às perguntas:** Edge Function `conferencia-perguntar` (`supabase/functions/conferencia-perguntar/`), irmã da `claude-review`. A página do Zenshu manda `{ sala, id, contexto }` com o login de quem pede; a função confere se a pessoa está em `conf_membros`, lê a pergunta em `conf_perguntas`, manda ao Claude junto com o trecho que a página enviou (os textos não ficam neste projeto) e grava `resposta`, `auto = true` e `modelo` na própria linha, com a chave de serviço (`respondido_por` fica nulo: foi o sistema). As telas recebem pelo Realtime.
+  - **Não gasta à toa:** pergunta que já tem resposta volta como está, sem chamar a API; o pedido tem limite de 200 KB; a pergunta enviada ao modelo é a guardada no banco, não a que a página disser.
+  - **Resposta de gente não é sobrescrita:** a gravação é `update … where resposta is null`. Se alguém respondeu à mão enquanto o Claude pensava, a automática é descartada.
+  - **CORS aberto (`*`) de propósito:** a conferência é aberta de cópias locais do Zenshu (localhost, rede de casa), sem origem fixa. Quem protege é o token de um membro, que outro site não tem como obter. `verify_jwt` fica no padrão (ligado).
+  - **A redação pronta vem numa linha à parte:** quando recomenda uma redação, a resposta termina com uma última linha `Redação final: <o trecho inteiro reescrito>`. A tela da conferência separa essa linha e a mostra com os botões "Aceitar esta redação" e "Só trocar a sugestão"; a função só grava o texto, como antes.
+  - **Duas casas, um texto:** `perguntar.mjs` (modelo, instruções, texto da pergunta) é cópia de `scripts/revisao_servidor.py` do Zenshu, que responde às mesmas perguntas quando a conferência roda sem sincronização. Mudou lá, muda aqui; o teste `tests/test_conferencia_perguntar.py` de lá compara os dois.
+  - **Teste:** `tests/conferencia_perguntar.test.mjs` (a parte sem Supabase: o texto enviado, a chamada, as recusas, a gravação). O `index.ts` só roda no Supabase.
+  - **Conferido no projeto real (22/12/2026):** a resposta chega em cerca de dez segundos às duas telas, gravada com `auto = true`, o modelo e `respondido_por` nulo; pergunta já respondida volta sem nova chamada; sem login, com a chave pública no lugar do login, com pedido torto ou grande demais, a função recusa (401, 400, 413) antes de gastar. Não foi visto ao vivo: conta com login que não está em `conf_membros` (não há uma para testar; o teste de unidade cobre) e uma resposta que demore mais de 150 s.
+  - **Publicar:** `supabase functions deploy conferencia-perguntar`. O segredo `ANTHROPIC_API_KEY` é o mesmo da `claude-review`. O registro da função guarda só números de uso, nunca a pergunta nem a resposta.
+- A página e os programas ficam no repositório do Zenshu (`docs/conferencia.md` de lá).
 
 ---
 

@@ -30,7 +30,7 @@ const CASOS = [
       ],
       "pergunta": "  Por que não \"Oriente\"?  "
     },
-    "texto": "<obra>\nJikan Sosho 9 (自観叢書)\n</obra>\n<titulo_do_texto>\nA origem / 起源\n</titulo_do_texto>\n<original_japones>\n光は東方より\n二行目\n</original_japones>\n<portugues_publicado>\nA luz vem do Oriente\n</portugues_publicado>\n<anotacao>\n<tipo_de_anotacao>\nsugestão de tradução\n</tipo_de_anotacao>\n<trecho_marcado>\nvem do Oriente\n</trecho_marcado>\n<trecho_no_outro_idioma>\n東方より\n</trecho_no_outro_idioma>\n<nova_redacao_sugerida>\nvem do Leste\n</nova_redacao_sugerida>\n<porque_da_anotacao>\nporque sim\n</porque_da_anotacao>\n</anotacao>\n<conversa_anterior_nesta_nota>\n<pergunta_anterior>\nE \"Leste\"?\n</pergunta_anterior>\n<resposta_anterior>\nServe.\n</resposta_anterior>\n</conversa_anterior_nesta_nota>\n<pergunta>\nPor que não \"Oriente\"?\n</pergunta>\n"
+    "texto": "<obra>\nJikan Sosho 9 (自観叢書)\n</obra>\n<titulo_do_texto>\nA origem / 起源\n</titulo_do_texto>\n<original_japones>\n光は東方より\n二行目\n</original_japones>\n<portugues_mostrado>\nA luz vem do Oriente\n</portugues_mostrado>\n<anotacao>\n<tipo_de_anotacao>\nsugestão de tradução\n</tipo_de_anotacao>\n<trecho_marcado>\nvem do Oriente\n</trecho_marcado>\n<trecho_no_outro_idioma>\n東方より\n</trecho_no_outro_idioma>\n<nova_redacao_sugerida>\nvem do Leste\n</nova_redacao_sugerida>\n<porque_da_anotacao>\nporque sim\n</porque_da_anotacao>\n</anotacao>\n<conversa_anterior_nesta_nota>\n<pergunta_anterior>\nE \"Leste\"?\n</pergunta_anterior>\n<resposta_anterior>\nServe.\n</resposta_anterior>\n</conversa_anterior_nesta_nota>\n<pergunta>\nPor que não \"Oriente\"?\n</pergunta>\n"
   },
   {
     "d": {
@@ -46,7 +46,7 @@ const CASOS = [
       "anteriores": [],
       "pergunta": "Perde profundidade?"
     },
-    "texto": "<obra>\nX\n</obra>\n<original_japones>\nあ\n</original_japones>\n<portugues_publicado>\na\n</portugues_publicado>\n<anotacao>\n<tipo_de_anotacao>\nnota do tradutor\n</tipo_de_anotacao>\n<termo>\n浪人\n</termo>\n<leitura>\nrōnin\n</leitura>\n<explicacao_da_nota>\nsamurai sem senhor\n</explicacao_da_nota>\n</anotacao>\n<pergunta>\nPerde profundidade?\n</pergunta>\n"
+    "texto": "<obra>\nX\n</obra>\n<original_japones>\nあ\n</original_japones>\n<portugues_mostrado>\na\n</portugues_mostrado>\n<anotacao>\n<tipo_de_anotacao>\nnota do tradutor\n</tipo_de_anotacao>\n<termo>\n浪人\n</termo>\n<leitura>\nrōnin\n</leitura>\n<explicacao_da_nota>\nsamurai sem senhor\n</explicacao_da_nota>\n</anotacao>\n<pergunta>\nPerde profundidade?\n</pergunta>\n"
   },
   {
     "d": {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MODELO, SISTEMA, MAX_RESPOSTA, Falha, textoDaPergunta, responder, prepara, conclui } from '../supabase/functions/conferencia-perguntar/perguntar.mjs';
+import { MODELO, SISTEMA, MAX_RESPOSTA, Falha, textoDaPergunta, responder, prepara, conclui, gastoDe, PRECOS } from '../supabase/functions/conferencia-perguntar/perguntar.mjs';
 
 // O mesmo pedido, montado pelo programa em Python do Mioshie Zenshu (scripts/revisao_servidor.py, texto_da_pergunta).
 // A função tem de mandar ao Claude exatamente o mesmo texto que o servidor local manda.
@@ -170,6 +170,29 @@ test('a resposta é gravada como automática, com o modelo', async () => {
   assert.equal(r.linha.resposta, 'Porque o japonês diz 東方 (tōhō).');
   assert.equal(r.linha.auto, true);
   assert.ok(c.pedidos[0].messages[0].content.endsWith('<pergunta>\nPor quê?\n</pergunta>\n'));
+});
+
+test('o gasto: tokens e dólares, uma linha por chamada, também quando a resposta não serve', async () => {
+  assert.ok(PRECOS[MODELO], 'o modelo em uso precisa de preço');
+  assert.deepEqual(gastoDe('claude-opus-5-6', { input_tokens: 10000, output_tokens: 2000, cache_read_input_tokens: 1000, cache_creation_input_tokens: null }),
+    { modelo: 'claude-opus-5-6', entrada: 10000, saida: 2000, cache_lido: 1000, cache_gravado: 0, custo_usd: 0.0802 });
+  assert.equal(gastoDe('modelo-novo', { input_tokens: 5 }).custo_usd, null);
+  assert.equal(gastoDe('constructor', {}).custo_usd, null);
+  const b = banco([{ id: 'q1', texto: 'Por quê?' }]), gastos = [];
+  b.gasta = async (g) => { gastos.push(g); };
+  await conclui(b, cliente(), await prepara(b, 'ana', PEDIDO));
+  assert.deepEqual(gastos, [{ obra: 'sosho9', pergunta_id: 'q1', modelo: MODELO, entrada: 900, saida: 120, cache_lido: 0, cache_gravado: 0, custo_usd: 0.006 }]);
+  const b2 = banco([{ id: 'q1', texto: 'Por quê?' }]);
+  b2.gasta = b.gasta;
+  await assert.rejects(conclui(b2, cliente({ stop_reason: 'refusal', content: [] }), await prepara(b2, 'ana', PEDIDO)), Falha);
+  assert.equal(gastos.length, 2);
+});
+
+test('não conseguir anotar o gasto não custa a resposta', async () => {
+  const b = banco([{ id: 'q1', texto: 'Por quê?' }]), erro = console.error;
+  b.gasta = async () => { throw new Error('tabela não existe'); };
+  console.error = () => {};
+  try { assert.equal((await conclui(b, cliente(), await prepara(b, 'ana', PEDIDO))).descartada, false); } finally { console.error = erro; }
 });
 
 test('alguém respondeu à mão enquanto o Claude pensava: a resposta da pessoa fica', async () => {

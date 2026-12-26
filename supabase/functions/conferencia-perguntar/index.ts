@@ -10,6 +10,7 @@
 // projeto) e grava a resposta na própria linha, marcada como automática
 // (auto = true, modelo, respondido_por nulo). Só grava se a pergunta ainda
 // está sem resposta. As telas recebem a resposta pelo Realtime.
+// O custo de cada chamada vai para conf_gastos (só números).
 //
 // Vars de ambiente (supabase secrets set ...):
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY  (auto)
@@ -88,6 +89,10 @@ serve(async (req: Request) => {
           .eq('obra', sala).eq('id', id).is('resposta', null).select(COLUNAS).maybeSingle();
         falha(error);
         return data;
+      },
+      async gasta(linha: object) {
+        const { error } = await db.from('conf_gastos').insert(linha);
+        falha(error);
       },
     };
 

@@ -78,8 +78,24 @@ export function textoDaPergunta(d) {
   return partes.join('');
 }
 
+// Dólares por milhão de tokens: [entrada, saída, cache lido, cache gravado (5 min)].
+// Fonte: platform.claude.com/docs/en/about-claude/pricing, lida em 26/12/2026. Ao trocar MODELO, conferir aqui.
+export const PRECOS = { 'claude-opus-5-6': [4, 20, 0.2, 5] };
+
+// O uso que a API informou → a linha de conf_gastos (só números). Modelo sem preço conhecido: custo nulo, nunca zero.
+export function gastoDe(modelo, usage) {
+  const u = usage || {}, n = (v) => Number(v) || 0;
+  const t = [n(u.input_tokens), n(u.output_tokens), n(u.cache_read_input_tokens), n(u.cache_creation_input_tokens)];
+  const p = Object.hasOwn(PRECOS, modelo) ? PRECOS[modelo] : null;
+  return {
+    modelo, entrada: t[0], saida: t[1], cache_lido: t[2], cache_gravado: t[3],
+    custo_usd: p ? Math.round(t.reduce((s, v, i) => s + v * p[i], 0)) / 1e6 : null,
+  };
+}
+
 // A chamada à API. → { resposta, modelo, usage }
-export async function responder(cliente, d) {
+// aoGastar: recebe o gasto assim que a API responde, também quando a resposta não serve (recusa, vazia): ela foi paga.
+export async function responder(cliente, d, aoGastar) {
   const stream = cliente.beta.messages.stream({
     model: MODELO,
     max_tokens: 16000,
@@ -92,6 +108,7 @@ export async function responder(cliente, d) {
     messages: [{ role: 'user', content: textoDaPergunta(d) }],
   });
   const msg = await stream.finalMessage();
+  if (aoGastar) await aoGastar(gastoDe(msg.model, msg.usage));
   if (msg.stop_reason === 'refusal') throw new Falha(422, 'O modelo não respondeu a esta pergunta (recusa). Deixe a pergunta guardada: ela é respondida à mão.');
   let texto = msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
   if (!texto) throw new Falha(502, 'A API devolveu uma resposta vazia.');
@@ -123,7 +140,9 @@ export async function prepara(banco, uid, pedido) {
 // a resposta de uma pessoa, dada no meio-tempo, nunca é trocada pela automática.
 // → { linha, usage, modelo, descartada }
 export async function conclui(banco, cliente, p) {
-  const r = await responder(cliente, p.d);
+  // Não conseguir anotar o gasto não pode custar a resposta
+  const anota = async (g) => { try { if (banco.gasta) await banco.gasta({ obra: p.sala, pergunta_id: p.id, ...g }); } catch (e) { console.error('[conferencia-perguntar] gasto não anotado:', e); } };
+  const r = await responder(cliente, p.d, anota);
   const gravada = await banco.grava(p.sala, p.id, { resposta: r.resposta, auto: true, modelo: r.modelo });
   const linha = gravada || await banco.pergunta(p.sala, p.id);
   return { linha, usage: r.usage, modelo: r.modelo, descartada: !gravada };

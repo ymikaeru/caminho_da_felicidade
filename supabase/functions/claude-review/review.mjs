@@ -121,7 +121,7 @@ export function userMessage({ ja, pt, report, entries = [], noted = [] }) {
   if (noted.length) parts.push(`<ja_tem_nota>\n${noted.join('\n')}\n</ja_tem_nota>`);
   if (report?.text) {
     parts.push(`<reporte_de_leitor>\nTrecho: ${report.text}\n${report.description ? `Comentário: ${report.description}\n` : ''}Tipo: ${
-      report.kind === 'context' ? 'pediu explicação do trecho' : 'acha que há erro de tradução'}\n</reporte_de_leitor>
+      report.kind === 'context' ? 'pediu para refazer a tradução do trecho com notas explicativas do japonês' : 'acha que há erro de tradução'}\n</reporte_de_leitor>
 Um leitor apontou esse trecho. Confira-o com cuidado especial, sem supor que o leitor tem razão, e diga no resumo o que concluiu sobre ele. Leia o texto inteiro do mesmo jeito.`);
   }
   parts.push('Confira a tradução deste Ensinamento.');

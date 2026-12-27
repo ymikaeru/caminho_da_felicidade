@@ -166,9 +166,9 @@
     if (_lang() === 'ja') return;
     const ask = _kind() === 'context';
     document.getElementById('trModalTitle').textContent = ask ? 'Pedir tradução com notas' : 'Reportar Erro de Tradução';
-    document.getElementById('trDescLabel').textContent = ask ? 'O que explicar nas notas? (opcional)' : 'O que parece errado? (opcional)';
+    document.getElementById('trDescLabel').textContent = ask ? 'O que chamou sua atenção? (opcional)' : 'O que parece errado? (opcional)';
     document.getElementById('trDescription').placeholder = ask
-      ? 'Ex: O que esta palavra quer dizer em japonês?'
+      ? 'Não precisa saber o que se perdeu: conferimos com o japonês. Ex: “dócil” parece pouco aqui...'
       : 'Ex: Esta palavra parece estranha neste contexto...';
   }
 

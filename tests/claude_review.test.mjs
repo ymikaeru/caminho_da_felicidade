@@ -42,7 +42,7 @@ test('separa correções de notas e joga fora as vazias ou iguais', async () => 
   }), { ja: '日', pt: 'dia', report: { text: 'dia', kind: 'context' } });
   assert.deepEqual(r.items.map(i => [i.tipo, i.estado]), [['correcao', 'aberta'], ['nota', 'aberta']]);
   assert.equal(r.cost, 0.044);
-  assert.match(client.last.messages[0].content, /com notas explicativas/);
+  assert.match(client.last.messages[0].content, /perdeu detalhes na tradução/);
 });
 
 test('prévia marca as mudanças no lugar e não perde texto', () => {

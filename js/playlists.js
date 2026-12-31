@@ -1126,7 +1126,7 @@
   <h1>${_esc(safeTitle)}</h1>
   <div class="meta">${entries.length} ensinamento${entries.length === 1 ? '' : 's'} · gerado em ${date}</div>
 </div>
-${entries.map(e => `<section class="teaching">${e.content}</section>`).join('\n')}
+${entries.map(e => `<section class="teaching">${typeof _sanitizeHtml === 'function' ? _sanitizeHtml(e.content) : e.content}</section>`).join('\n')}
 </body></html>`;
 
     const w = window.open('', '_blank');

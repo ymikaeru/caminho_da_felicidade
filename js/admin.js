@@ -42,7 +42,7 @@ import './admin/tabs/partial-citations.js?v=26';
 // importadas por ela, para existir uma cópia só do módulo.
 import './admin/tabs/recommendations.js?v=19';
 import './admin/tabs/poetry-versions.js?v=5';
-import './admin/tabs/alignment.js?v=20';
+import './admin/tabs/alignment.js?v=21';
 
 // Expõe o client no window pra scripts não-módulo (ex.: reader-recommend.js,
 // o modal do aviãozinho reusado em "Repassar" na aba Conversas).

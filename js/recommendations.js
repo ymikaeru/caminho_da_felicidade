@@ -573,7 +573,8 @@
     setTimeout(update, 120);
   }
 
-  // "Responder" sob o texto do Reverendo. Só texto, como o resto da cartinha.
+  // "Responder" sob o texto do Reverendo, usado no rodapé de áudio (os cartões
+  // de Ensinamento e poema usam _replyInline). Só texto, como o resto da cartinha.
   // recReplyAttrs (study-messages.js) devolve '' quando não cabe botão: sem
   // texto na recomendação, quem vê é admin, ou a página não carrega o canal.
   function _replyBtn(r, title, lang) {
@@ -581,6 +582,19 @@
     if (!attrs) return '';
     return `<div><button type="button" class="rec-reply-btn" ${attrs}
         style="background:none;border:none;padding:6px 0;margin:-2px 0 0;min-height:32px;color:var(--accent);font-family:var(--font-ui);font-size:0.78rem;font-weight:600;letter-spacing:.02em;cursor:pointer;">${lang === 'ja' ? '返信する' : 'Responder'}</button></div>`;
+  }
+
+  // O mesmo "Responder", mas para a LINHA DE META do cartão (quem · data ·
+  // Responder): herda tamanho e cor dela e não ocupa linha própria, então o
+  // cartão fica da mesma altura com ou sem botão. O <span> do rótulo é o que
+  // study-messages.js troca por "Resposta enviada ✓". O áudio (rodapé, sem
+  // linha de meta) continua com _replyBtn sob o texto.
+  function _replyInline(r, title, lang) {
+    const attrs = typeof window.recReplyAttrs === 'function' ? window.recReplyAttrs(r, title) : '';
+    if (!attrs) return '';
+    const tip = lang === 'ja' ? 'ご住職に返信' : 'Responder ao Reverendo';
+    return `<button type="button" class="rec-reply-btn" ${attrs} title="${tip}" aria-label="${tip}"
+        style="display:inline-block;vertical-align:baseline;padding:6px 0;margin:-6px 0;font:inherit;color:inherit;background:none;border:none;cursor:pointer;"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-1px;margin-right:4px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>${lang === 'ja' ? '返信する' : 'Responder'}</span></button>`;
   }
 
   function _renderList(list) {
@@ -672,15 +686,15 @@
       const recommender = _displayRecommender(r.created_by_name);
       const date = relDate(r.created_at);
       const expHtml = _expHtml(r, lang);
-      const metaParts = [recommender, date, expHtml].filter(Boolean);
-      const meta = metaParts.join(`<span style="margin:0 4px;opacity:0.35;">·</span>`);
-      const noteText = r.note
-        ? `<div style="font-family:'Crimson Pro',Georgia,serif;font-size:0.96rem;color:var(--text-muted);font-style:italic;line-height:1.5;">"${_esc(r.note)}"</div>`
-        : '';
       const recTitle = r.vol === 'poetry'
         ? (r.poem_title || '')
         : ((lang === 'ja' && r.title_ja) ? r.title_ja : (r.title_pt || ''));
-      const noteHtml = noteText + _replyBtn(r, recTitle, lang);
+      // "Responder" entra como último item da linha de meta (ver _replyInline).
+      const metaParts = [recommender, date, expHtml, _replyInline(r, recTitle, lang)].filter(Boolean);
+      const meta = metaParts.join(`<span style="margin:0 4px;opacity:0.35;">·</span>`);
+      const noteHtml = r.note
+        ? `<div style="font-family:'Crimson Pro',Georgia,serif;font-size:0.96rem;color:var(--text-muted);font-style:italic;line-height:1.5;">"${_esc(r.note)}"</div>`
+        : '';
       if (r.vol === 'poetry') {
         let phref = `${basePath}${r.file}.html?poem=${encodeURIComponent(r.poem_topic_id || '')}&hl_scroll=1`;
         if (lang === 'ja') phref += '&lang=ja';

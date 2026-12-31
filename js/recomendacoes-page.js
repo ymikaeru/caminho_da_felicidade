@@ -150,7 +150,21 @@
         }
       }
 
-      const metaLine = `<div class="rec-card-meta">${recommender ? `<span>${_esc(recommender)}</span><span class="dot">·</span>` : ''}<span>${_esc(createdStr)}</span>${metaExtra}</div>`;
+      // "Responder" quando a recomendação veio com um texto (study-messages.js
+      // trata o clique; recReplyAttrs devolve '' para admin ou sem texto).
+      // Ensinamento e poema: último item da linha de meta (quem · data ·
+      // Responder), sem ocupar espaço próprio. Áudio não tem linha de meta:
+      // o botão dele segue na coluna de ações, mais abaixo.
+      const replyTitle = r.audio_path ? (r.audio_title || '')
+        : r.vol === 'poetry' ? (r.poem_title || '')
+        : normNums((lang === 'ja' && r.title_ja) ? r.title_ja : (r.title_pt || ''));
+      const replyAttrs = typeof window.recReplyAttrs === 'function' ? window.recReplyAttrs(r, replyTitle) : '';
+      const replyTip = lang === 'ja' ? 'ご住職に返信' : 'Responder ao Reverendo';
+      const replyMeta = (replyAttrs && !r.audio_path)
+        ? `<span class="dot">·</span><button type="button" class="rec-reply-btn" ${replyAttrs} title="${_esc(replyTip)}" aria-label="${_esc(replyTip)}"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>${_esc(lang === 'ja' ? '返信する' : 'Responder')}</span></button>`
+        : '';
+
+      const metaLine = `<div class="rec-card-meta">${recommender ? `<span>${_esc(recommender)}</span><span class="dot">·</span>` : ''}<span>${_esc(createdStr)}</span>${metaExtra}${replyMeta}</div>`;
       const noteHtml = r.note ? `<div class="rec-card-note">"${_esc(r.note)}"</div>` : '';
 
       // Item de playlist (ensinamento): a ação por item é "Marcar como lido"
@@ -179,13 +193,8 @@
           </button>`;
       }
 
-      // "Responder" quando a recomendação veio com um texto (study-messages.js
-      // trata o clique; recReplyAttrs devolve '' para admin ou sem texto).
-      const replyTitle = r.audio_path ? (r.audio_title || '')
-        : r.vol === 'poetry' ? (r.poem_title || '')
-        : normNums((lang === 'ja' && r.title_ja) ? r.title_ja : (r.title_pt || ''));
-      const replyAttrs = typeof window.recReplyAttrs === 'function' ? window.recReplyAttrs(r, replyTitle) : '';
-      if (replyAttrs) {
+      // Áudio: "Responder" na coluna de ações (replyAttrs vem lá de cima).
+      if (replyAttrs && r.audio_path) {
         actionBtn += `<button class="rec-action-btn rec-reply-btn" ${replyAttrs} type="button">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
             <span>${_esc(lang === 'ja' ? '返信する' : 'Responder')}</span>

@@ -210,8 +210,8 @@ function buildShareModal() {
     ? 'ご住職へのご感想やご質問をお書きください...'
     : 'Escreva sua reflexão ou pergunta ao Reverendo...';
   const guideline = lang === 'ja'
-    ? 'メッセージは非公開です（ご住職のみが見ます）。敬意と向上の心で書いてください。'
-    : 'Sua mensagem é privada — só o Reverendo vê. Escreva com respeito e espírito de edificação.';
+    ? 'メッセージは非公開です（ご住職のみが見ます）。'
+    : 'Sua mensagem é privada — só o Reverendo vê.';
   const cancelLabel = lang === 'ja' ? 'キャンセル' : 'Cancelar';
   const sendLabel = lang === 'ja' ? '送信' : 'Enviar';
 

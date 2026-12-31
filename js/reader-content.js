@@ -119,6 +119,54 @@ function _headerSwallowsSpeakerTurn(pre) {
     return false;
 }
 
+// ── Sanitização do HTML dos Ensinamentos (auditoria 12/2026, ID-10) ──────
+// O conteúdo vem do Storage e é editado pelo painel; se uma conta de admin
+// for comprometida, um <script>/onerror/javascript: gravado ali rodaria no
+// navegador de todo leitor. O DOMPurify (js/purify.min.js, 3.5.2) tira isso.
+//
+// Lista do que o acervo usa hoje (levantado nos 1.528 arquivos): br, font, b,
+// hr, i, p, em, img, u, strong, div, small, com size/color/face/align/clear/
+// border/height/width/src/data-soft. Tudo isso passa. Ficam de fora, por não
+// terem uso em Ensinamento e abrirem espaço para tela falsa ou captura de
+// clique: <style>, formulários, mídia, e os atributos style/class/id/name.
+//
+// O gancho tira atributo cujo valor tenha < ou >: o leitor ainda passa regex
+// de tag por cima deste HTML (ex.: data-p-idx em cada <p>), e um "<p" dentro
+// de um title="…" faria a regex quebrar o atributo e soltar o resto como HTML.
+//
+// NADA REMOVIDO → DEVOLVE A STRING ORIGINAL, byte a byte. Reescrever o HTML
+// limpo pelo serializador do navegador mudaria a numeração de parágrafos: um
+// <hr> dentro de <p> faz o parser abrir um <p> vazio depois, que passaria a
+// existir na string e a contar no data-p-idx (medido em 22/12/2026: desloca a
+// posição de leitura salva em 96% dos textos do acervo, com o texto visível
+// idêntico). Só quando o DOMPurify tirou algo vale a versão reescrita, e dela
+// saem os <p></p> vazios que o parser criou — _normalizeContent nunca emite
+// <p> vazio, então todo <p></p> ali é artefato.
+//
+// Sem DOMPurify carregado (testes em Node, página que não o inclui) devolve o
+// HTML como veio — mesmo comportamento de antes.
+let _purifier = null;
+const _SANITIZE_CFG = {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ['style', 'form', 'input', 'textarea', 'select', 'option', 'button', 'dialog', 'template', 'video', 'audio', 'source', 'track'],
+    FORBID_ATTR: ['style', 'class', 'id', 'name'],
+};
+function _sanitizeHtml(html) {
+    if (!html || typeof html !== 'string') return html;
+    if (typeof DOMPurify === 'undefined' || typeof window === 'undefined') return html;
+    if (!_purifier) {
+        const inst = typeof DOMPurify === 'function' ? DOMPurify(window) : DOMPurify;
+        if (!inst || !inst.isSupported || typeof inst.sanitize !== 'function') return html;
+        inst.addHook('uponSanitizeAttribute', (node, data) => {
+            if (/[<>]/.test(data.attrValue || '')) data.keepAttr = false;
+        });
+        _purifier = inst;
+    }
+    const clean = _purifier.sanitize(html, _SANITIZE_CFG);
+    if (!_purifier.removed || _purifier.removed.length === 0) return html;
+    return clean.replace(/<p>\s*<\/p>/gi, '');
+}
+
 function _normalizeContent(rawContent) {
     const DBLBR = '\x01DBLBR\x01';
     const SGLBR = '\x03SGLBR\x03';
@@ -245,7 +293,7 @@ function _normalizeContent(rawContent) {
     } while (formatted !== _prev);
     formatted = formatted.replace(/<p>\s*<\/p>/gi, '');
 
-    return formatted;
+    return _sanitizeHtml(formatted);
 }
 
 function _fallbackFormat(norm) {

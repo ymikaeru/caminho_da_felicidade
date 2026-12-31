@@ -4,6 +4,14 @@
 //             window._readerContainer, window._genericRegex (set by reader.js)
 // ============================================================
 
+// Título, seção e trilha vêm do mesmo JSON do Storage que o corpo: passam pelo
+// mesmo sanitizador (_sanitizeHtml, reader-content.js). Sem ele carregado,
+// ficam como vieram. `function` e não `const`: este arquivo roda em escopo
+// global junto de outros, e um `const` global colidiria.
+function _sanHtml(h) {
+    return typeof _sanitizeHtml === 'function' ? _sanitizeHtml(h) : h;
+}
+
 // Formata um título com aspas em "Prefix: Título". Sem aspas, retorna o
 // texto como está (com pequenas normalizações). O bug que isso evita:
 // antes a lógica usava /^([^:]+)/ pra capturar o prefix, que quando o
@@ -562,7 +570,7 @@ function renderReader(volId, filename, json, allFiles, searchQuery, searchTopicT
         // topic_idx) — só some visualmente; favoritos/posições/grifos não mudam.
         const isCont = !!topicData.continues_previous;
         const topMargin = isCont ? '0' : (index > 0 ? '40px' : '0');
-        const topHeader = isCont ? '' : `${headerHTML}\n${_buildTopicReadAnchor(index, lang)}\n${_buildPartialCitationCTA(volId, filename, index, lang)}`;
+        const topHeader = isCont ? '' : `${_sanHtml(headerHTML)}\n${_buildTopicReadAnchor(index, lang)}\n${_buildPartialCitationCTA(volId, filename, index, lang)}`;
         // Barra de ações no FIM do Ensinamento (ver _buildTopicReadAnchor).
         // O fragmento de continuação não tem barra própria — ele pertence ao
         // Ensinamento anterior, que já tem a sua.
@@ -659,14 +667,14 @@ function renderReader(volId, filename, json, allFiles, searchQuery, searchTopicT
             const idx = seenSecs.indexOf(effectiveSection);
             if (idx >= 0) sectionAnchor = `#section-${idx}`;
         } catch (e) { }
-        bcParts.push(`<a class="bc-section" href="${volId}/index.html${sectionAnchor}">${effectiveSection}</a>`);
+        bcParts.push(`<a class="bc-section" href="${volId}/index.html${sectionAnchor}">${_sanHtml(effectiveSection)}</a>`);
     }
 
     if (cleanIndexTitle) {
         const numSuffix = cardNumber
             ? ` <span class="bc-num" style="color:var(--text-muted); font-weight:400;">#${cardNumber}</span>`
             : '';
-        bcParts.push(`<span class="bc-current" style="color:var(--text-main)">${cleanIndexTitle}${numSuffix}</span>`);
+        bcParts.push(`<span class="bc-current" style="color:var(--text-main)">${_sanHtml(cleanIndexTitle)}${numSuffix}</span>`);
     }
 
     const breadcrumbsHtml = bcParts.join(' <span class="bc-sep">/</span> ');

@@ -81,7 +81,11 @@
 
   function renderMd(md) {
     if (!md) return '';
-    if (typeof marked !== 'undefined' && marked.parse) return marked.parse(md);
+    if (typeof marked !== 'undefined' && marked.parse) {
+      // marked repassa HTML cru do markdown: sanitiza (reader-content.js, ID-10).
+      const html = marked.parse(md);
+      return typeof _sanitizeHtml === 'function' ? _sanitizeHtml(html) : html;
+    }
     return String(md).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
                      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
                      .replace(/\n\n/g, '</p><p>');

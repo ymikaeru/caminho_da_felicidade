@@ -232,6 +232,24 @@
             border-color: var(--accent);
         }
         .rec-action-btn[disabled] { opacity: 0.5; cursor: default; }
+        /* "Responder" mora na linha de meta (quem · data · Responder): herda
+           tamanho e cor dela, sem ocupar linha própria. */
+        .rec-reply-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 0;
+            margin: -4px 0;
+            font: inherit;
+            color: inherit;
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: color 0.15s;
+        }
+        .rec-reply-btn:hover {
+            color: var(--accent);
+        }
         .rec-action-btn.primary {
             background: var(--accent);
             border-color: var(--accent);
@@ -279,9 +297,9 @@
     <script src="js/language.js?v=15" defer></script>
     <script src="js/typography.js?v=2" defer></script>
     <script src="js/search.min.js?v=58" defer></script>
-    <script src="js/recommendations.js?v=62" defer></script>
-    <script src="js/study-messages.js?v=3" defer></script>
-    <script src="js/recomendacoes-page.js?v=26" defer></script>
+    <script src="js/recommendations.js?v=63" defer></script>
+    <script src="js/study-messages.js?v=4" defer></script>
+    <script src="js/recomendacoes-page.js?v=27" defer></script>
     <script src="js/push-notifications.js?v=2" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {

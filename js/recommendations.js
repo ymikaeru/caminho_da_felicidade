@@ -610,8 +610,31 @@
     // Card nórdico: sem ícone, sem linha separadora. Hierarquia por tipo —
     // eyebrow (coletânea, opcional) → título serifado → meta → nota/trecho.
     // Itens separados por espaço (padding), não por borda.
-    const card = ({ kicker, title, titleHref, meta, below, recId, archive, tag, read }) => {
+    // "Responder ao Reverendo" — abre o compositor de study-messages.js já
+    // ancorado no Ensinamento/poema recomendado. Só usuário logado não-admin
+    // (mesmo gate do "Compartilhar" do leitor) e só onde o módulo carregou.
+    const canReply = typeof window.openReplyToRecommendation === 'function'
+      && typeof window.canReplyToReverendo === 'function'
+      && window.canReplyToReverendo();
+    // Mora NA LINHA DE META (quem · data · Responder), herdando tamanho e cor
+    // dela: uma linha própria embaixo da nota engordava cada cartão. O rótulo
+    // curto basta (a mesma linha já diz quem recomendou); o nome completo fica
+    // no title/aria-label.
+    const replyLabel = lang === 'ja' ? '返信' : 'Responder';
+    const replyTitle = lang === 'ja' ? 'ご住職に返信' : 'Responder ao Reverendo';
+    const replyBtnHtml = (reply) => (canReply && reply && reply.vol && reply.file)
+      ? `<button type="button" class="rec-reply-btn" data-vol="${_esc(reply.vol)}" data-file="${_esc(reply.file)}" data-topic="${reply.topic || 0}" data-poem-id="${_esc(reply.poemId || '')}" data-title="${_esc(reply.title || '')}"
+              title="${_esc(replyTitle)}" aria-label="${_esc(replyTitle)}"
+              style="display:inline-block;vertical-align:baseline;padding:6px 0;margin:-6px 0;font:inherit;color:inherit;background:none;border:none;cursor:pointer;">
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-1px;margin-right:4px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              <span>${_esc(replyLabel)}</span>
+            </button>`
+      : '';
+
+    const card = ({ kicker, title, titleHref, meta, below, recId, archive, tag, read, reply }) => {
       const T = tag || 'li';
+      const replyInline = replyBtnHtml(reply);
+      if (replyInline) meta = (meta ? meta + `<span style="margin:0 4px;opacity:0.35;">·</span>` : '') + replyInline;
       const archLabel = lang === 'ja' ? 'アーカイブ' : 'Arquivar';
       const titleHtml = titleHref
         ? `<a href="${titleHref}" style="display:block;font-family:'Crimson Pro',Georgia,serif;font-size:1.12rem;font-weight:600;line-height:1.3;color:var(--text-main);text-decoration:none;">${_esc(title)}</a>`
@@ -676,7 +699,8 @@
         const kicker = dash >= 0 ? raw.slice(0, dash).trim() : '';
         const ptitle = dash >= 0 ? raw.slice(dash + 3).trim() : raw;
         const below = ptExcerpt(r.poem_text) + noteHtml;
-        return card({ kicker, title: ptitle, titleHref: phref, meta, below: below || '', recId: r.id, archive: !!opts.archive, tag });
+        const preply = { vol: 'poetry', file: r.file, topic: 0, poemId: r.poem_topic_id || '', title: raw };
+        return card({ kicker, title: ptitle, titleHref: phref, meta, below: below || '', recId: r.id, archive: !!opts.archive, tag, reply: preply });
       }
       const title = (lang === 'ja' && r.title_ja) ? r.title_ja : (r.title_pt || '(sem título)');
       const idx = r.topic_idx != null ? r.topic_idx : 0;
@@ -698,7 +722,8 @@
       const readData = opts.read
         ? { vol: r.vol, file: r.file, topic: idx, isRead: _readSet.has(_readKey(r.vol, r.file, idx)) }
         : null;
-      return card({ title, titleHref: href, meta, below: excerptHtml + noteHtml, recId: r.id, archive: !!opts.archive, read: readData, tag });
+      const treply = { vol: r.vol, file: r.file, topic: idx, title };
+      return card({ title, titleHref: href, meta, below: excerptHtml + noteHtml, recId: r.id, archive: !!opts.archive, read: readData, tag, reply: treply });
     };
 
     // ── particiona em playlists (source_collection_id) + avulsos ─────────
@@ -815,6 +840,22 @@
     };
 
     const _archiveHandler = async (e) => {
+      // Responder ao Reverendo (compositor por cima desta lista)
+      const replyBtn = e.target.closest?.('.rec-reply-btn');
+      if (replyBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.openReplyToRecommendation === 'function') {
+          window.openReplyToRecommendation({
+            vol: replyBtn.dataset.vol,
+            file: replyBtn.dataset.file,
+            topic_idx: parseInt(replyBtn.dataset.topic, 10) || 0,
+            poem_topic_id: replyBtn.dataset.poemId || null,
+            title: replyBtn.dataset.title || '',
+          });
+        }
+        return;
+      }
       // Marcar/desmarcar lido (item de playlist)
       const readBtn = e.target.closest?.('.rec-read-btn');
       if (readBtn) {

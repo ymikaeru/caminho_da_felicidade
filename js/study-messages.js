@@ -6,6 +6,10 @@
 //     aberto no reader (extrai vol/file/título como reader-recommend.js).
 //   - openShareWithReverendoPoem(meta): idem, a partir de um card de poema
 //     (meta = {vol:'poetry', file, poem_topic_id, title}).
+//   - openReplyToRecommendation(meta): mesmo compositor, aberto a partir de
+//     um cartão de recomendação (lista do header ou Central), já com o
+//     Ensinamento/poema preenchido. meta = {vol, file, topic_idx,
+//     poem_topic_id, title}. canReplyToReverendo() é o gate do botão.
 //   - openMyConversations(): modal com as mensagens enviadas + respostas;
 //     marca respostas como vistas (esvazia o badge).
 //   - initStudyMessages(): on load, busca o sumário e revela o botão de
@@ -175,8 +179,13 @@
   }
 
   // ── trava de scroll (igual recommendations.js) ────────────────────
+  // O compositor pode abrir POR CIMA da lista de recomendações, que já travou
+  // o body. Nesse caso não mexemos na trava (nem ao abrir, nem ao fechar):
+  // quem travou destrava — senão a página pulava pro topo ao fechar a lista.
   let _savedScrollY = 0;
+  let _nestedLock = false;
   function _lockScroll() {
+    if (document.body.style.position === 'fixed') { _nestedLock = true; return; }
     _savedScrollY = window.scrollY || window.pageYOffset || 0;
     document.body.style.top = `-${_savedScrollY}px`;
     document.body.style.position = 'fixed';
@@ -186,6 +195,7 @@
     document.body.style.overflow = 'hidden';
   }
   function _unlockScroll() {
+    if (_nestedLock) { _nestedLock = false; return; }
     if (document.body.style.position !== 'fixed') return;
     document.body.style.position = '';
     document.body.style.top = '';
@@ -203,7 +213,7 @@
   // ============================================================
   // Compositor — "Compartilhar com o Reverendo"
   // ============================================================
-  function _open(topicIdx, poemMeta) {
+  function _open(topicIdx, poemMeta, opts) {
     if (typeof isLoggedIn === 'function' && !isLoggedIn()) return;
     if (typeof buildShareModal === 'function') buildShareModal();
     const overlay = document.getElementById('shareModal');
@@ -213,8 +223,11 @@
     if (poemMeta && poemMeta.vol) {
       _shareCtx = {
         vol: poemMeta.vol, file: poemMeta.file,
-        topic_idx: 0, poem_topic_id: poemMeta.poem_topic_id || null,
-        title: poemMeta.title || (lang === 'ja' ? '(詩)' : '(poema)'),
+        topic_idx: parseInt(poemMeta.topic_idx, 10) || 0,
+        poem_topic_id: poemMeta.poem_topic_id || null,
+        title: poemMeta.title || (poemMeta.vol === 'poetry'
+          ? (lang === 'ja' ? '(詩)' : '(poema)')
+          : (lang === 'ja' ? '(無題)' : '(sem título)')),
       };
     } else {
       const meta = _currentTeachingMeta(topicIdx);
@@ -225,6 +238,14 @@
       _shareCtx = meta;
     }
 
+    // O cabeçalho do modal é montado uma vez só (buildShareModal); aqui ele
+    // alterna entre "Compartilhar" (leitor) e "Responder" (recomendação).
+    const headEl = document.getElementById('shareModalTitle');
+    if (headEl) {
+      headEl.textContent = (opts && opts.reply)
+        ? (lang === 'ja' ? 'ご住職に返信' : 'Responder ao Reverendo')
+        : (lang === 'ja' ? 'ご住職に共有' : 'Compartilhar com o Reverendo');
+    }
     const titleEl = document.getElementById('shareTeachingTitle');
     if (titleEl) titleEl.textContent = _shareCtx.title || (lang === 'ja' ? '(無題)' : '(sem título)');
     const body = document.getElementById('shareBody');
@@ -410,6 +431,9 @@
     'gosanka-kaitei': 'Gosanka-shū (rev.)',
     'gosanka-shikiten': 'Gosanka — Cerimônias',
   };
+  // Gate único de quem escreve ao Reverendo: logado e não-admin (o admin é
+  // o próprio Reverendo/curador). Vale pro poema e pro "Responder" das
+  // recomendações.
   function _canSharePoem() {
     try {
       return typeof isLoggedIn === 'function' && isLoggedIn()
@@ -479,6 +503,8 @@
 
   window.openShareWithReverendo = _open;                        // (topicIdx)
   window.openShareWithReverendoPoem = (meta) => _open(null, meta);
+  window.openReplyToRecommendation = (meta) => _open(null, meta, { reply: true });
+  window.canReplyToReverendo = _canSharePoem;
   window.submitShareWithReverendo = _submit;
   window.closeShareModal = _closeShare;
   window.openMyConversations = _openConversations;

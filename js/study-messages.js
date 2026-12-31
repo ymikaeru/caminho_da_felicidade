@@ -236,16 +236,19 @@
   }
 
   // ── Responder a uma recomendação ──────────────────────────────────
-  // Quem responde é o usuário comum; o admin é quem recomenda.
+  // Qualquer conta logada responde, admin incluído: um admin também recebe
+  // recomendações do outro (decisão do dono em 31/12/2026, com 2 admins).
+  // Efeito aceito: o admin vê o botão também nas "Para todos" que ele mesmo
+  // enviou, porque elas chegam para a própria conta. O banco só exige que a
+  // recomendação seja de quem responde (send_study_message).
   function _canReply() {
     try {
-      return typeof isLoggedIn === 'function' && isLoggedIn()
-        && !(typeof isAdminUser === 'function' && isAdminUser());
+      return typeof isLoggedIn === 'function' && isLoggedIn();
     } catch (e) { return false; }
   }
 
   // Atributos do botão "Responder" de um cartão de recomendação, ou '' quando
-  // não cabe botão (sem texto do Reverendo, ou quem vê é admin). O cartão põe
+  // não cabe botão (sem texto do Reverendo, ou sem login). O cartão põe
   // a classe rec-reply-btn e o estilo dele; o clique é tratado aqui embaixo.
   function _replyAttrs(r, title) {
     if (!r || !r.id || !String(r.note || '').trim() || !_canReply()) return '';

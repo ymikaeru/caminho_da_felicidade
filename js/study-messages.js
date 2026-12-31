@@ -248,10 +248,12 @@
   }
 
   // Atributos do botão "Responder" de um cartão de recomendação, ou '' quando
-  // não cabe botão (sem texto do Reverendo, ou sem login). O cartão põe
-  // a classe rec-reply-btn e o estilo dele; o clique é tratado aqui embaixo.
+  // não cabe botão (sem login). Vale para toda recomendação, com ou sem texto
+  // do Reverendo (decisão do dono em 31/12/2026): sem texto, a janela de
+  // resposta só não mostra a citação. O cartão põe a classe rec-reply-btn e
+  // o estilo dele; o clique é tratado aqui embaixo.
   function _replyAttrs(r, title) {
-    if (!r || !r.id || !String(r.note || '').trim() || !_canReply()) return '';
+    if (!r || !r.id || !_canReply()) return '';
     const a = {
       'data-reply-rec': r.id,
       'data-vol': r.vol || '',
@@ -259,7 +261,7 @@
       'data-topic': r.topic_idx != null ? r.topic_idx : 0,
       'data-poem': r.poem_topic_id || '',
       'data-title': title || '',
-      'data-note': r.note,
+      'data-note': String(r.note || '').trim(),
     };
     return Object.keys(a).map(k => `${k}="${_esc(a[k])}"`).join(' ');
   }

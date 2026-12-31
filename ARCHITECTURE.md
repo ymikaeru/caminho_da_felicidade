@@ -109,7 +109,7 @@ Projeto: `https://succhmnbajvbpmoqrktq.supabase.co`. A **anon key é pública po
 
 ### 3.1 Autenticação e controle de acesso
 
-Fluxo em `login.js` → `supabase.auth.signInWithPassword` → carrega permissões → `onAuthStateChange` atualiza estado global → heartbeat atualiza `user_profiles.last_seen_at`.
+Fluxo em `login.js` → `supabase.auth.signInWithPassword` → carrega permissões → `onAuthStateChange` atualiza estado global → heartbeat atualiza `user_profiles.last_seen_at`. O usuário comum só grava a própria linha e só `last_seen_at` e `preferred_lang` (`user_profiles_presenca.sql`); sem essa regra o UPDATE atinge 0 linhas e **não dá erro**. A aba Usuários usa o mais recente entre `last_seen_at` e o login do Supabase (`last_sign_in_at`).
 
 Três níveis: **`admin`** (`user_profiles.role='admin'`), **`full`** (sem restrição), **`limited`** (allowlist/blacklist de volume+arquivo em `user_permissions`, cacheada em `localStorage` como `mioshie_access_config`).
 

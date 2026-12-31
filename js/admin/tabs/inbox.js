@@ -1,15 +1,16 @@
 // ============================================================
-// Inbox Tab — Caixa de Entrada do Reverendo
+// Mensagens recebidas — a metade "o que a pessoa escreveu" da aba Conversas
 // ============================================================
-// O inverso da aba Recomendações: aqui o admin LÊ as mensagens privadas
-// que os usuários enviaram a partir de um ensinamento/poema, RESPONDE
-// (o usuário vê a resposta + badge) e, se for edificante, REPASSA a todos
-// reusando admin_create_recommendation_all (ensinamentos).
+// Já foi uma aba própria (Caixa de Entrada). Hoje a tela é uma só, por
+// pessoa, em tabs/recommendations.js; este módulo guarda as mensagens, o
+// aviso de pendências do menu, o desenho de uma mensagem e as três ações:
+// RESPONDER (a pessoa vê a resposta e um aviso), REPASSAR o Ensinamento a
+// todos e APAGAR.
 //
-// Backend: study_messages.sql (admin_get_messages / admin_reply_message /
-// admin_delete_message). Repassar: Ensinamento via admin_create_recommendation_all;
-// poema via admin_create_poetry_recommendations_bulk (todos os ids; sem o texto
-// do poema, que a mensagem não guarda — o link resolve ao abrir).
+// Backend: study_messages.sql + study_messages_v2.sql (admin_get_messages /
+// admin_reply_message / admin_delete_message). Repassar: Ensinamento via
+// admin_create_recommendation_all; poema via
+// admin_create_poetry_recommendations_bulk (o link resolve ao abrir).
 // ============================================================
 import { supabase } from '../../supabase-config.js';
 import { _escHtml } from '../shared/helpers.js';
@@ -17,7 +18,9 @@ import { VOL_SHORT } from '../shared/constants.js';
 
 let _inboxMessages = [];
 
-// ── Badge "Caixa de Entrada" no menu lateral ─────────────────────
+export const getInboxMessages = () => _inboxMessages;
+
+// ── Aviso de pendências no item "Conversas" do menu ──────────────
 // Nº de mensagens ainda SEM resposta, checado no boot do admin (checkAdmin)
 // com um head-count barato (a RLS sm_read_own_or_admin já deixa o admin ler
 // study_messages direto) — o admin vê que chegou coisa nova sem abrir a aba.
@@ -41,97 +44,106 @@ async function refreshInboxBadge() {
   _setInboxBadge(count || 0);
 }
 
-async function loadInboxTab() {
-  const container = document.getElementById('inbox-list');
-  if (!container) return;
-  container.innerHTML = '<div class="loading" style="padding:16px;">Carregando...</div>';
+// Busca todas as mensagens (de todas as pessoas) e acerta o aviso do menu.
+// Devolve o erro, se houver; a lista fica em getInboxMessages().
+export async function loadInboxMessages() {
   const { data, error } = await supabase.rpc('admin_get_messages');
-  if (error) {
-    container.innerHTML = `<div class="msg err" style="margin:12px;">Erro: ${_escHtml(error.message)}</div>`;
-    return;
-  }
+  if (error) return error;
   _inboxMessages = data || [];
-  // Mantém o badge em dia ao abrir a aba / responder / apagar (sem 2ª query).
   _setInboxBadge(_inboxMessages.filter(m => !m.admin_reply).length);
-  renderInbox();
+  return null;
 }
 
-function renderInbox() {
-  const container = document.getElementById('inbox-list');
-  if (!container) return;
-  if (_inboxMessages.length === 0) {
-    container.innerHTML = '<div style="padding:16px; color:var(--text-muted); font-size:0.85rem; text-align:center;">Nenhuma mensagem recebida ainda.</div>';
-    return;
-  }
-  const now = new Date();
-  container.innerHTML = '<div style="display:flex; flex-direction:column; gap:12px;">'
-    + _inboxMessages.map(m => _renderCard(m, now)).join('')
-    + '</div>';
-}
+const _fmtWhen = (v) => new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
+const _fmtDay = (v) => new Date(v).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
-function _renderCard(m, now) {
+// Uma mensagem dentro do histórico da pessoa.
+//   nested: true  → resposta a uma recomendação que está logo acima (o
+//                   cartão da recomendação já mostra título, texto e "Abrir").
+//   nested: false → mensagem avulsa: leva o Ensinamento junto.
+export function renderMessage(m, opts = {}) {
+  const nested = !!opts.nested;
+  const id = _escHtml(m.id);
   const isPoem = m.vol === 'poetry';
-  const title = isPoem
-    ? (m.title_snapshot || '(poema)')
-    : (m.title_pt || m.title_snapshot || '(sem título)');
-  const refLine = isPoem
-    ? `Poesia · ${_escHtml(m.file)}`
-    : `${_escHtml(VOL_SHORT[m.vol] || m.vol)} · ${_escHtml(m.file)}#${m.topic_idx}`;
-  const openHref = isPoem
-    ? `${encodeURIComponent(m.file)}.html?poem=${encodeURIComponent(m.poem_topic_id || '')}&hl_scroll=1`
-    : `reader.html?vol=${encodeURIComponent(m.vol)}&file=${encodeURIComponent(m.file)}&topic=${encodeURIComponent(m.topic_idx)}`;
-
-  const sender = _escHtml(m.sender_name || 'Sem nome');
-  const email = _escHtml(m.sender_email || '—');
-  const created = new Date(m.created_at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  // vol 'audio': resposta a uma recomendação de áudio (não há página para abrir).
+  const isAudio = m.vol === 'audio';
   const answered = !!m.admin_reply;
 
   const stateTag = answered
-    ? `<span style="display:inline-block; font-size:0.65rem; font-weight:600; padding:1px 7px; border-radius:3px; background:rgba(44,138,62,0.15); color:#2c8a3e; margin-left:8px;">✓ respondida</span>`
-    : `<span style="display:inline-block; font-size:0.65rem; font-weight:600; padding:1px 7px; border-radius:3px; background:rgba(184,134,11,0.18); color:var(--accent); margin-left:8px;">● nova</span>`;
+    ? '<span class="conv-tag conv-tag-ok">✓ respondida</span>'
+    : '<span class="conv-tag conv-tag-wait">● aguardando resposta</span>';
 
-  // Resposta já dada, ou caixa de resposta.
   let replyBlock;
   if (answered) {
-    const repliedAt = m.replied_at ? new Date(m.replied_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : '';
     replyBlock = `
-      <div style="margin-top:10px; padding:10px 12px; background:rgba(44,138,62,0.07); border-left:3px solid #2c8a3e; border-radius:4px;">
-        <div style="font-size:0.68rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:#2c8a3e; margin-bottom:4px;">Sua resposta${repliedAt ? ' · ' + repliedAt : ''}</div>
-        <div style="font-size:0.86rem; color:var(--text-main); line-height:1.5;">${_escHtml(m.admin_reply)}</div>
+      <div class="conv-reply">
+        <div class="conv-reply-label">Sua resposta${m.replied_at ? ' · ' + _fmtDay(m.replied_at) : ''}</div>
+        <div class="conv-reply-text">${_escHtml(m.admin_reply)}</div>
       </div>`;
   } else {
     replyBlock = `
-      <div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">
-        <textarea id="inbox-reply-${_escHtml(m.id)}" rows="2" placeholder="Escreva uma resposta ao usuário..." style="width:100%; padding:8px 10px; font-size:0.85rem; border:1px solid var(--border); border-radius:5px; resize:vertical; font-family:inherit; background:var(--bg,#fff); color:inherit; box-sizing:border-box;"></textarea>
+      <div class="conv-compose">
+        <textarea id="inbox-reply-${id}" rows="2" aria-label="Sua resposta" placeholder="Escreva uma resposta..."></textarea>
         <div style="display:flex; justify-content:flex-end;">
-          <button onclick="inboxReply('${_escHtml(m.id)}')" style="padding:5px 14px; font-size:0.78rem; background:var(--accent); color:#fff; border:none; border-radius:5px; cursor:pointer; font-weight:600;">Responder</button>
+          <button class="conv-send" onclick="inboxReply('${id}')">Responder</button>
         </div>
       </div>`;
   }
 
   // Repassar a todos — Ensinamento e poema (ver cabeçalho).
-  const repassarBtn = `<button onclick="inboxRepassar('${_escHtml(m.id)}')" style="background:none; border:1px solid var(--accent); color:var(--accent); padding:4px 10px; font-size:0.7rem; border-radius:3px; cursor:pointer; white-space:nowrap;" title="Repassar a todos os ministros (vira recomendação)">↗ Repassar a todos</button>`;
+  const repassarBtn = isAudio ? '' : `<button class="conv-act conv-act-accent" onclick="inboxRepassar('${id}')" title="Recomendar este ${isPoem ? 'poema' : 'Ensinamento'} a todos">📢 Repassar</button>`;
+  const deleteBtn = `<button class="conv-act" onclick="inboxDelete('${id}')" title="Apagar mensagem" aria-label="Apagar mensagem">✕</button>`;
 
-  return `
-    <div style="padding:12px 14px; background:var(--surface, var(--bg)); border:1px solid var(--border); border-radius:6px;">
-      <div style="display:flex; align-items:flex-start; gap:8px;">
-        <div style="flex:1; min-width:0;">
-          <div style="font-size:0.82rem; font-weight:600;">${sender} ${stateTag}</div>
-          <div style="font-size:0.7rem; color:var(--text-muted); margin-top:1px;">${email} · ${created}</div>
-        </div>
-        <div style="display:flex; gap:6px; flex-shrink:0;">
-          <a href="${openHref}" target="_blank" rel="noopener" style="background:none; border:1px solid var(--border); color:var(--text-muted); padding:4px 10px; font-size:0.7rem; border-radius:3px; cursor:pointer; text-decoration:none; white-space:nowrap;" title="Abrir o ensinamento/poema numa nova aba">↗ Abrir</a>
-          ${repassarBtn}
-          <button onclick="inboxDelete('${_escHtml(m.id)}')" style="background:none; border:1px solid var(--border); color:var(--text-muted); padding:4px 10px; font-size:0.7rem; border-radius:3px; cursor:pointer;" title="Apagar permanentemente">✕</button>
-        </div>
+  const block = `
+    <div class="conv-msg${answered ? '' : ' is-pending'}">
+      <div class="conv-msg-head">
+        <div class="conv-msg-who">${nested ? '↩ Resposta' : '💬 Mensagem'} · ${_fmtWhen(m.created_at)} ${stateTag}</div>
+        <div class="conv-acts">${repassarBtn}${deleteBtn}</div>
       </div>
-      <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
-        <div style="font-size:0.82rem; font-weight:600; color:var(--text-main);">${_escHtml(title)}</div>
-        <div style="font-size:0.68rem; color:var(--text-muted); margin-top:1px;">${refLine}</div>
-        <div style="font-size:0.9rem; color:var(--text-main); margin-top:8px; font-style:italic; line-height:1.5;">"${_escHtml(m.body)}"</div>
-      </div>
+      <div class="conv-msg-body">"${_escHtml(m.body)}"</div>
       ${replyBlock}
     </div>`;
+  if (nested) return block;
+
+  const title = isPoem
+    ? (m.title_snapshot || '(poema)')
+    : isAudio ? (m.title_snapshot || 'Áudio')
+    : (m.title_pt || m.title_snapshot || '(sem título)');
+  const refLine = isPoem
+    ? `Poesia · ${_escHtml(m.file)}`
+    : isAudio ? 'Áudio recomendado'
+    : `${_escHtml(VOL_SHORT[m.vol] || m.vol)} · ${_escHtml(m.file)}#${m.topic_idx}`;
+  const openHref = isPoem
+    ? `${encodeURIComponent(m.file)}.html?poem=${encodeURIComponent(m.poem_topic_id || '')}&hl_scroll=1`
+    : `reader.html?vol=${encodeURIComponent(m.vol)}&file=${encodeURIComponent(m.file)}&topic=${encodeURIComponent(m.topic_idx)}`;
+  const openBtn = isAudio ? '' : `<a class="conv-act" href="${openHref}" target="_blank" rel="noopener" title="Abrir em nova aba">Abrir ↗</a>`;
+  // Resposta a uma recomendação que já foi apagada: rec_note é o texto
+  // enviado, copiado na hora, e é o que sobra dela.
+  const recNoteBlock = m.rec_note
+    ? `<div class="conv-quote">
+        <div class="conv-quote-label">Texto da recomendação (já apagada)</div>
+        <div class="conv-quote-text">"${_escHtml(m.rec_note)}"</div>
+      </div>`
+    : '';
+
+  return `
+    <div class="conv-card">
+      <div style="display:flex; align-items:flex-start; gap:8px;">
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:0.88rem; font-weight:500;">${_escHtml(title)}</div>
+          <div style="font-size:0.7rem; color:var(--text-muted); margin-top:2px;">${refLine}</div>
+        </div>
+        <div class="conv-acts">${openBtn}</div>
+      </div>
+      ${recNoteBlock}
+      ${block}
+    </div>`;
+}
+
+// Depois de responder ou apagar: busca de novo e manda a tela se redesenhar.
+async function _afterChange() {
+  await loadInboxMessages();
+  if (typeof window.conversasRefresh === 'function') window.conversasRefresh();
 }
 
 async function inboxReply(id) {
@@ -142,7 +154,7 @@ async function inboxReply(id) {
   ta.disabled = true;
   const { error } = await supabase.rpc('admin_reply_message', { p_id: id, p_reply: reply });
   if (error) { alert('Erro: ' + error.message); ta.disabled = false; return; }
-  loadInboxTab();
+  _afterChange();
 }
 
 // Repassa o ensinamento/poema reusando o modal do aviãozinho
@@ -181,11 +193,10 @@ async function inboxDelete(id) {
   if (!confirm('Apagar esta mensagem?')) return;
   const { error } = await supabase.rpc('admin_delete_message', { p_id: id });
   if (error) { alert('Erro: ' + error.message); return; }
-  loadInboxTab();
+  _afterChange();
 }
 
 Object.assign(window, {
-  loadInboxTab,
   refreshInboxBadge,
   inboxReply,
   inboxRepassar,

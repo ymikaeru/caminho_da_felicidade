@@ -8,6 +8,7 @@ import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '../../supabase-config
 import { fetchAll } from '../fetch-all.js';
 import { _escHtml, logAdminAction, getFileTitle } from '../shared/helpers.js';
 import { VOLUMES, VOL_SHORT } from '../shared/constants.js';
+import { activityLabel } from '../shared/user-access.js';
 import {
   allUsers, setAllUsers,
   selectedUserId, setSelectedUserId,
@@ -270,20 +271,7 @@ function renderUserList() {
     const initial = _escHtml((u.display_name || 'U')[0].toUpperCase());
     const roleEsc = _escHtml(u.role || '');
     const createdEsc = _escHtml(new Date(u.created_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }));
-    const days = Number(u.active_days || 0);
-    // active_days conta dias com action='view' (abertura de ensinamento).
-    // last_seen_at é heartbeat de presença, gravado a partir do login.
-    // Distinguir: nunca logou × logou mas não leu × leu N dias.
-    const lastSeenStr = u.last_seen_at
-      ? _escHtml(new Date(u.last_seen_at).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }))
-      : null;
-    const daysLabel = days === 0
-      ? (lastSeenStr ? `Sem leituras · acessou ${lastSeenStr}` : 'Nunca acessou')
-      : days === 1 ? '1 dia ativo'
-      : `${days} dias ativos`;
-    const lastVisitStr = (days > 0 && u.last_visit)
-      ? ` · último: ${_escHtml(new Date(u.last_visit).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }))}`
-      : '';
+    const activityEsc = _escHtml(activityLabel(u));
     return `
     <div class="user-row ${u.id === selectedUserId ? 'active' : ''}" onclick="selectUser('${idEsc}')">
       <div class="user-avatar">${initial}</div>
@@ -293,7 +281,7 @@ function renderUserList() {
           <button class="reset-btn" data-uid="${idEsc}" data-email="${emailEsc}" onclick="event.stopPropagation(); resetPassword(this.dataset.uid, this.dataset.email)" title="Resetar senha">🔑 reset</button>
         </div>
         <div class="user-email">${emailDisplay}</div>
-        <div class="user-meta">Criado em ${createdEsc} · ${daysLabel}${lastVisitStr}</div>
+        <div class="user-meta">Criado em ${createdEsc} · ${activityEsc}</div>
       </div>
       <div class="user-actions">
         <span class="user-badge ${roleEsc}">${roleEsc}</span>

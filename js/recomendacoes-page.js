@@ -150,23 +150,19 @@
         }
       }
 
-      // "Responder" — abre o compositor de study-messages.js já ancorado no
-      // Ensinamento/poema recomendado. Só usuário logado não-admin (mesmo gate
-      // do "Compartilhar" do leitor). Áudio fica de fora: a mensagem precisa de
-      // vol/file pra se ancorar. Mora NA LINHA DE META (quem · data · Responder)
-      // de propósito: uma linha própria embaixo da nota engordava cada cartão.
-      let replyMeta = '';
-      if (!r.audio_path && r.vol && r.file
-          && typeof window.openReplyToRecommendation === 'function'
-          && typeof window.canReplyToReverendo === 'function'
-          && window.canReplyToReverendo()) {
-        const isPoemRec = r.vol === 'poetry';
-        const replyTitleSnap = isPoemRec
-          ? (r.poem_title || '(poema)')
-          : normNums((lang === 'ja' && r.title_ja) ? r.title_ja : (r.title_pt || '(sem título)'));
-        const replyTip = lang === 'ja' ? 'ご住職に返信' : 'Responder ao Reverendo';
-        replyMeta = `<span class="dot">·</span><button type="button" class="rec-reply-btn" title="${_esc(replyTip)}" aria-label="${_esc(replyTip)}" data-vol="${_esc(r.vol)}" data-file="${_esc(r.file)}" data-topic="${isPoemRec ? 0 : (r.topic_idx != null ? r.topic_idx : 0)}" data-poem-id="${_esc(isPoemRec ? (r.poem_topic_id || '') : '')}" data-title="${_esc(replyTitleSnap)}"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>${_esc(lang === 'ja' ? '返信' : 'Responder')}</span></button>`;
-      }
+      // "Responder" quando a recomendação veio com um texto (study-messages.js
+      // trata o clique; recReplyAttrs devolve '' para admin ou sem texto).
+      // Ensinamento e poema: último item da linha de meta (quem · data ·
+      // Responder), sem ocupar espaço próprio. Áudio não tem linha de meta:
+      // o botão dele segue na coluna de ações, mais abaixo.
+      const replyTitle = r.audio_path ? (r.audio_title || '')
+        : r.vol === 'poetry' ? (r.poem_title || '')
+        : normNums((lang === 'ja' && r.title_ja) ? r.title_ja : (r.title_pt || ''));
+      const replyAttrs = typeof window.recReplyAttrs === 'function' ? window.recReplyAttrs(r, replyTitle) : '';
+      const replyTip = lang === 'ja' ? 'ご住職に返信' : 'Responder ao Reverendo';
+      const replyMeta = (replyAttrs && !r.audio_path)
+        ? `<span class="dot">·</span><button type="button" class="rec-reply-btn" ${replyAttrs} title="${_esc(replyTip)}" aria-label="${_esc(replyTip)}"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg><span>${_esc(lang === 'ja' ? '返信する' : 'Responder')}</span></button>`
+        : '';
 
       const metaLine = `<div class="rec-card-meta">${recommender ? `<span>${_esc(recommender)}</span><span class="dot">·</span>` : ''}<span>${_esc(createdStr)}</span>${metaExtra}${replyMeta}</div>`;
       const noteHtml = r.note ? `<div class="rec-card-note">"${_esc(r.note)}"</div>` : '';
@@ -194,6 +190,14 @@
         actionBtn = `<button class="rec-action-btn" data-action="archive" data-rec-id="${_esc(r.id)}" type="button">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
             <span>${_esc(lang === 'ja' ? 'アーカイブ' : 'Arquivar')}</span>
+          </button>`;
+      }
+
+      // Áudio: "Responder" na coluna de ações (replyAttrs vem lá de cima).
+      if (replyAttrs && r.audio_path) {
+        actionBtn += `<button class="rec-action-btn rec-reply-btn" ${replyAttrs} type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span>${_esc(lang === 'ja' ? '返信する' : 'Responder')}</span>
           </button>`;
       }
 
@@ -828,23 +832,9 @@
         await _archiveMany(ids, archive);
         return;
       }
-      // Responder ao Reverendo
-      const replyBtn = e.target.closest?.('.rec-reply-btn');
-      if (replyBtn) {
-        e.preventDefault();
-        if (typeof window.openReplyToRecommendation === 'function') {
-          window.openReplyToRecommendation({
-            vol: replyBtn.dataset.vol,
-            file: replyBtn.dataset.file,
-            topic_idx: parseInt(replyBtn.dataset.topic, 10) || 0,
-            poem_topic_id: replyBtn.dataset.poemId || null,
-            title: replyBtn.dataset.title || '',
-          });
-        }
-        return;
-      }
       const btn = e.target.closest?.('.rec-action-btn');
       if (btn) {
+        if (btn.classList.contains('rec-reply-btn')) return;   // study-messages.js
         e.preventDefault();
         const action = btn.dataset.action;
         const id = btn.dataset.recId;

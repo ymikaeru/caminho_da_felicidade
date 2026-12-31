@@ -99,7 +99,7 @@
           <fieldset class="tr-kind" id="trKind" hidden>
             <legend class="tr-label">Sobre este trecho</legend>
             <label><input type="radio" name="trKind" value="error" checked> Parece erro de tradução</label>
-            <label><input type="radio" name="trKind" value="context"> Gostaria de entender melhor este trecho</label>
+            <label><input type="radio" name="trKind" value="context"> Será que perdeu detalhes na tradução?</label>
           </fieldset>
           <label class="tr-label" for="trSelectedText">
             ${lang === 'ja' ? '選択したテキスト' : 'Trecho selecionado'}
@@ -151,7 +151,7 @@
     });
   }
 
-  // O pedido de explicação vira nota do tradutor, que só existe nos quatro
+  // O reporte de detalhes perdidos vira nota do tradutor, que só existe nos quatro
   // volumes e no português (não em Poesia nem nos livros de discípulos).
   function _canAskContext() {
     const { volId } = _getParams();
@@ -165,10 +165,10 @@
   function _syncKind() {
     if (_lang() === 'ja') return;
     const ask = _kind() === 'context';
-    document.getElementById('trModalTitle').textContent = ask ? 'Pedir explicação do trecho' : 'Reportar Erro de Tradução';
-    document.getElementById('trDescLabel').textContent = ask ? 'O que gostaria de entender? (opcional)' : 'O que parece errado? (opcional)';
+    document.getElementById('trModalTitle').textContent = ask ? 'Conferir com o japonês' : 'Reportar Erro de Tradução';
+    document.getElementById('trDescLabel').textContent = ask ? 'O que chamou sua atenção? (opcional)' : 'O que parece errado? (opcional)';
     document.getElementById('trDescription').placeholder = ask
-      ? 'Ex: O que é este costume? Por que ele usa esta palavra?'
+      ? 'Não precisa saber o que se perdeu: conferimos com o japonês. Ex: “dócil” parece pouco aqui...'
       : 'Ex: Esta palavra parece estranha neste contexto...';
   }
 

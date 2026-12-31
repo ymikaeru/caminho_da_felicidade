@@ -3,8 +3,14 @@
 // inteiramente (Map/Set). Mutações in-place em objetos/arrays são feitas
 // diretamente nos getters.
 
+// Contas de programa (não são pessoas): ficam fora da lista de usuários do admin, para ninguém
+// apagar ou trocar a senha por engano. A conta continua ativa e visível no painel do Supabase.
+export const HIDDEN_USER_IDS = new Set([
+  '4214ce42-3c54-46eb-8f6c-c9f5122be9f9', // Claude Code: envia as anotações da conferência do Zenshu
+]);
+
 export let allUsers = [];
-export function setAllUsers(v) { allUsers = v; }
+export function setAllUsers(v) { allUsers = (v || []).filter(u => !HIDDEN_USER_IDS.has(u.id)); }
 
 export let _myUid = null;
 export function setMyUid(v) { _myUid = v; }

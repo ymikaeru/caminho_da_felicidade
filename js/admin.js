@@ -29,22 +29,23 @@ import './admin/tabs/guia-antes-depois.js?v=3';
 import './admin/tabs/analytics-landing.js?v=3';
 import './admin/tabs/analytics-audio.js?v=8';
 import './admin/tabs/highlights-saved.js?v=5';
-import './admin/tabs/users-permissions.js?v=10';
+import './admin/tabs/users-permissions.js?v=11';
 import './admin/tabs/analytics.js?v=29';
 import './admin/tabs/translator-notes.js?v=5';
 import './admin/tabs/claude-review.js?v=7';
 import './admin/tabs/correction-queue.js?v=5';
-import './admin/tabs/translation-review.js?v=13';
+import './admin/tabs/translation-review.js?v=15';
 import './admin/tabs/translation-review-guia.js?v=3';
 import './admin/tabs/disciples-reports.js?v=4';
 import './admin/tabs/partial-citations.js?v=26';
-import './admin/tabs/recommendations.js?v=18';
-import './admin/tabs/inbox.js?v=4';
+// Aba Conversas. As mensagens recebidas (./admin/tabs/inbox.js) são
+// importadas por ela, para existir uma cópia só do módulo.
+import './admin/tabs/recommendations.js?v=19';
 import './admin/tabs/poetry-versions.js?v=5';
 import './admin/tabs/alignment.js?v=20';
 
 // Expõe o client no window pra scripts não-módulo (ex.: reader-recommend.js,
-// o modal do aviãozinho reusado em "Repassar a todos" na Caixa de Entrada).
+// o modal do aviãozinho reusado em "Repassar" na aba Conversas).
 window.supabase = supabase;
 
 const VOLUMES = [
@@ -203,7 +204,6 @@ window.switchTab = function (tab, keepDrawerOpen, force) {
   if (tab === 'duplicates') loadDuplicates();
   if (tab === 'recommendations') loadRecommendationsTab();
   if (tab === 'recommend-audio') loadRecommendAudioTab();
-  if (tab === 'inbox') loadInboxTab();
   if (tab === 'poetry-versions') loadPoetryVersions();
   if (tab === 'partial-citations') loadPartialCitations();
   if (tab === 'alignment') loadAlignment();
@@ -266,7 +266,7 @@ async function checkAdmin() {
 
   document.body.classList.remove('admin-locked');
 
-  // Badge da Caixa de Entrada já no boot (sem precisar abrir a aba) e
+  // Aviso de mensagens sem resposta (item Conversas) já no boot (sem precisar abrir a aba) e
   // re-checado a cada 5 min enquanto a página fica aberta (head-count barato).
   if (window.refreshInboxBadge) {
     window.refreshInboxBadge();

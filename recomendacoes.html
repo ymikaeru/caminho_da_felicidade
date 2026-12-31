@@ -232,9 +232,9 @@
             border-color: var(--accent);
         }
         .rec-action-btn[disabled] { opacity: 0.5; cursor: default; }
-        /* "Responder" mora na linha de meta (quem · data · Responder): herda
+        /* "Responder" na linha de meta (quem · data · Responder): herda
            tamanho e cor dela, sem ocupar linha própria. */
-        .rec-reply-btn {
+        .rec-card-meta .rec-reply-btn {
             display: inline-flex;
             align-items: center;
             gap: 4px;
@@ -247,7 +247,7 @@
             cursor: pointer;
             transition: color 0.15s;
         }
-        .rec-reply-btn:hover {
+        .rec-card-meta .rec-reply-btn:hover {
             color: var(--accent);
         }
         .rec-action-btn.primary {
@@ -297,9 +297,9 @@
     <script src="js/language.js?v=15" defer></script>
     <script src="js/typography.js?v=2" defer></script>
     <script src="js/search.min.js?v=58" defer></script>
-    <script src="js/recommendations.js?v=63" defer></script>
+    <script src="js/recommendations.js?v=64" defer></script>
     <script src="js/study-messages.js?v=4" defer></script>
-    <script src="js/recomendacoes-page.js?v=27" defer></script>
+    <script src="js/recomendacoes-page.js?v=28" defer></script>
     <script src="js/push-notifications.js?v=2" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -368,7 +368,7 @@
     </script>
     <script type="module" src="js/login.js?v=17"></script>
     <script src="js/access.js?v=6"></script>
-    <script src="js/modals.js?v=45"></script>
+    <script src="js/modals.js?v=46"></script>
     <script src="js/playlists-loader.js?v=9" defer></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {

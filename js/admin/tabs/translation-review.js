@@ -194,7 +194,7 @@ function buildCard(r, state) {
         ${topicIdx !== '' ? `<span class="report-topic-idx" title="Índice do tópico (data-p-idx)">#${topicIdx}</span>` : ''}
         ${(_prevSet && _prevSet.has(`${r.vol}/${r.file}/${topicIdx}`)) ? `<span class="report-prev-chip" title="Este artigo foi retraduzido — abra o editor para ver/comparar a versão anterior" onclick="openEditorFromReport('${r.id}')">↺ versão anterior</span>` : ''}
         <span class="report-lang">${langLabel}</span>
-        ${r.kind === 'context' ? '<span class="tn-kind">Quer entender melhor</span>' : ''}
+        ${r.kind === 'context' ? '<span class="tn-kind">Acha que perdeu detalhes</span>' : ''}
         <span class="report-user">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           ${userName}
@@ -310,7 +310,7 @@ function _renderReports() {
   `;
 
   const openAll = _allReports.filter(isOpen);
-  let html = `<div class="tn-filters">${[['all', 'Todos'], ['error', 'Erros de tradução'], ['context', 'Pedidos de aprofundamento']].map(([k, l]) =>
+  let html = `<div class="tn-filters">${[['all', 'Todos'], ['error', 'Erros de tradução'], ['context', 'Detalhes perdidos']].map(([k, l]) =>
     `<button type="button" class="report-verify-btn${_kindFilter === k ? ' tn-active' : ''}" aria-pressed="${_kindFilter === k}" onclick="filterReportsByKind('${k}')">${l} (${_byKind(openAll, k).length})</button>`).join('')}</div>`;
 
   // ── Pendentes ──────────────────────────────────────────────────
@@ -335,7 +335,7 @@ function _renderReports() {
   }
 
   if (pending.length === 0 && corrected.length === 0) {
-    html += `<div class="report-empty">✅ Nenhum ${_kindFilter === 'context' ? 'pedido de aprofundamento' : 'reporte'} pendente ou aguardando arquivamento.</div>`;
+    html += `<div class="report-empty">✅ Nenhum ${_kindFilter === 'context' ? 'reporte de detalhes perdidos' : 'reporte'} pendente ou aguardando arquivamento.</div>`;
   }
 
   // ── Arquivados (histórico colapsável) ──────────────────────────

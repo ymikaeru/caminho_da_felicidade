@@ -275,7 +275,7 @@ Arquitetura de **abas com navegação lateral** (`data-tab`/`data-section`). `js
 Abas (por seção):
 
 - **Análise:** Geral (dashboard com ~18 subconsultas), Discípulos, Poesia, Buscas (top queries, zero-result, latência p50/p95/p99), Áudio (quem ouviu / % máx), Destaques e Salvos (por usuário).
-- **Curadoria:** Recomendações (ensino), Recomendar Áudio (upload MP3 → bulk), Caixa de Entrada (inbox do Canal com o Reverendo).
+- **Curadoria:** Conversas (por pessoa: o que foi recomendado e o que ela escreveu de volta pelo Canal com o Reverendo, com resposta no lugar; juntou as antigas abas Recomendações e Caixa de Entrada — `tabs/recommendations.js` desenha, `tabs/inbox.js` cuida das mensagens, `shared/conversas-core.js` faz a ordem), Recomendar Áudio (upload MP3 → bulk).
 - **Edição:** Relatórios (reportes de tradução + editor de retradução/alinhamento), Pesquisa de Omitidos, Reportes de Discípulos, Correções de Poemas, Adicionar Omitidos (citações parciais), Buscar & Substituir (em massa nos JSON do Storage), Comparação (traduções anteriores via `align-engine.js`).
 - **Sistema:** Usuários (CRUD + permissões por volume/arquivo), Logs (auditoria de ações admin), Duplicatas (dedup por embedding ≥0.85, oculta).
 

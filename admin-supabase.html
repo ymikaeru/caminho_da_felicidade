@@ -139,12 +139,10 @@
                 <div class="admin-nav-group">
                   <div class="admin-nav-grouplabel">Curadoria</div>
                   <div class="admin-nav-item" data-tab="recommendations" onclick="switchTab('recommendations')"><span
-                      class="admin-nav-ico">📤</span><span class="admin-nav-txt">Recomendações</span></div>
+                      class="admin-nav-ico">💬</span><span class="admin-nav-txt">Conversas</span><span
+                      class="tab-badge empty" id="inboxTabBadge">0</span></div>
                   <div class="admin-nav-item" data-tab="recommend-audio" onclick="switchTab('recommend-audio')"><span
                       class="admin-nav-ico">🎵</span><span class="admin-nav-txt">Recomendar Áudio</span></div>
-                  <div class="admin-nav-item" data-tab="inbox" onclick="switchTab('inbox')"><span
-                      class="admin-nav-ico">📬</span><span class="admin-nav-txt">Caixa de Entrada</span><span
-                      class="tab-badge empty" id="inboxTabBadge">0</span></div>
                 </div>
                 <div class="admin-nav-group">
                   <div class="admin-nav-grouplabel">Revisão da tradução</div>
@@ -514,23 +512,7 @@
               </div>
             </div>
 
-            <!-- Caixa de Entrada Tab (mensagens privadas usuário → Reverendo) -->
-            <div class="tab-content" id="tab-inbox">
-              <div style="margin-bottom:20px;">
-                <h2
-                  style="margin:0 0 4px; font-size:1rem; font-weight:600; color:var(--accent); letter-spacing:1px; text-transform:uppercase;">
-                  Caixa de Entrada</h2>
-                <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">Mensagens privadas que os ministros
-                  enviaram a partir de um Ensinamento ou poema. Responda diretamente — o ministro vê a resposta e um
-                  aviso —
-                  ou repasse o Ensinamento a todos.</p>
-              </div>
-              <div id="inbox-list">
-                <div class="loading" style="padding:16px;">Selecione a aba para carregar.</div>
-              </div>
-            </div>
-
-            <div class="tab-content" id="tab-recommendations"><!-- markup injetado no import por js/admin/tabs/recommendations.js --></div>
+            <div class="tab-content" id="tab-recommendations"><!-- aba Conversas: markup injetado no import por js/admin/tabs/recommendations.js --></div>
 
             <!-- Recomendar Áudio Tab -->
             <div class="tab-content" id="tab-recommend-audio">
@@ -1248,7 +1230,7 @@
   <!-- Notas do tradutor: mesma preparação de texto e mesma busca de trecho do leitor -->
   <script src="js/reader-content.js?v=10"></script>
   <script src="js/translator-notes-core.js?v=1"></script>
-  <!-- Modal de recomendação (aviãozinho) reusado em "Repassar a todos" na Caixa de Entrada -->
+  <!-- Modal de recomendação (aviãozinho) reusado em "Repassar" na aba Conversas -->
   <script src="js/reader-recommend.js?v=10" defer></script>
   <script type="importmap">
   {
@@ -1258,7 +1240,7 @@
     }
   }
   </script>
-  <script type="module" src="js/admin.js?v=183"></script>
+  <script type="module" src="js/admin.js?v=184"></script>
 </body>
 
 </html>

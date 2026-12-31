@@ -408,7 +408,7 @@
     _modal.style.display = 'flex';
     document.getElementById('recPickerUserList').innerHTML = '<div style="grid-column:1/-1; padding:14px; color:var(--text-muted); font-size:0.85rem;">Carregando usuários...</div>';
     await _loadUsers();
-    // "Repassar a todos" (Caixa de Entrada) já chega com todos marcados —
+    // "Repassar" (aba Conversas do admin) já chega com todos marcados —
     // o admin clicou pra repassar a todos; ainda pode desmarcar quem quiser.
     if (preselectAll) _users.forEach(u => { if (u.id) _selectedUserIds.add(u.id); });
     _applyLayout();

@@ -151,7 +151,7 @@
       }
 
       // "Responder" quando a recomendação veio com um texto (study-messages.js
-      // trata o clique; recReplyAttrs devolve '' para admin ou sem texto).
+      // trata o clique; recReplyAttrs devolve '' sem login ou sem texto).
       // Ensinamento e poema: último item da linha de meta (quem · data ·
       // Responder), sem ocupar espaço próprio. Áudio não tem linha de meta:
       // o botão dele segue na coluna de ações, mais abaixo.

@@ -576,7 +576,7 @@
   // "Responder" sob o texto do Reverendo, usado no rodapé de áudio (os cartões
   // de Ensinamento e poema usam _replyInline). Só texto, como o resto da cartinha.
   // recReplyAttrs (study-messages.js) devolve '' quando não cabe botão: sem
-  // texto na recomendação, quem vê é admin, ou a página não carrega o canal.
+  // texto na recomendação, sem login, ou a página não carrega o canal.
   function _replyBtn(r, title, lang) {
     const attrs = typeof window.recReplyAttrs === 'function' ? window.recReplyAttrs(r, title) : '';
     if (!attrs) return '';

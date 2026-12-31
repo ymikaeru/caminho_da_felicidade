@@ -1,13 +1,21 @@
 // ============================================================
-// Recommendations Tab — gestão de recomendações de estudo por
-// usuário. Reaproveita allUsers (carregado pela aba Usuários) e
-// a RPC suggest_teachings (também usada pelo "Você quis dizer"
-// da busca pública) pra picker de ensinamento.
+// Aba Conversas — por pessoa: o que o Reverendo recomendou e o que a
+// pessoa escreveu de volta, no mesmo histórico. Juntou as antigas abas
+// Recomendações e Caixa de Entrada (as mensagens vêm de ./inbox.js; a
+// ordem e os agrupamentos, de ../shared/conversas-core.js).
+// Reaproveita allUsers (carregado pela aba Usuários) e a RPC
+// suggest_teachings (também usada pelo "Você quis dizer" da busca
+// pública) pra picker de ensinamento. O id da aba continua
+// "recommendations". Aqui também mora a aba Recomendar Áudio.
 // ============================================================
 import { supabase } from '../../supabase-config.js';
 import { _escHtml } from '../shared/helpers.js';
 import { VOL_SHORT } from '../shared/constants.js';
 import { allUsers, setAllUsers } from '../shared/state.js';
+// Mesmo endereço (com o ?v=) em todo lugar: outro endereço carregaria uma
+// segunda cópia do módulo, com outra lista de mensagens.
+import { getInboxMessages, loadInboxMessages, renderMessage } from './inbox.js?v=6';
+import { splitPeople, peopleFromMessages, buildThreads } from '../shared/conversas-core.js?v=1';
 
 // ── Markup da aba (movido de admin-supabase.html p/ manter o HTML enxuto) ──
 // Injetado no import do módulo: roda antes do corpo de admin.js (imports são
@@ -16,16 +24,15 @@ const _TAB_MARKUP = `
               <div style="margin-bottom:20px;">
                 <h2
                   style="margin:0 0 4px; font-size:1rem; font-weight:600; color:var(--accent); letter-spacing:1px; text-transform:uppercase;">
-                  Recomendações para Estudo</h2>
-                <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">Indique ensinamentos a usuários
-                  individuais com uma nota opcional. O usuário vê um botão na home e no menu apenas se tiver
-                  recomendações.</p>
+                  Conversas</h2>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">Por pessoa: o que você recomendou e o que ela escreveu de volta. Quem espera
+                  resposta aparece no topo da lista. Toda conversa nasce de um Ensinamento, poema ou áudio.</p>
               </div>
               <div class="rec-layout-grid"
                 style="display:grid; grid-template-columns:minmax(260px, 320px) 1fr; gap:24px; align-items:start;">
                 <!-- Coluna esquerda: seletor de usuário -->
                 <div>
-                  <input type="text" id="rec-user-search" aria-label="Buscar usuário" placeholder="Buscar usuário..."
+                  <input type="text" id="rec-user-search" aria-label="Buscar pessoa" placeholder="Buscar pessoa..."
                     style="width:100%; padding:8px 10px; font-size:0.85rem; margin-bottom:10px; box-sizing:border-box;"
                     oninput="renderRecUserList()">
                   <div id="rec-user-list"
@@ -37,7 +44,7 @@ const _TAB_MARKUP = `
                 <div>
                   <div id="rec-detail-empty"
                     style="padding:40px 20px; text-align:center; color:var(--text-muted); font-size:0.9rem; border:1px dashed var(--border); border-radius:6px;">
-                    Selecione um usuário à esquerda.</div>
+                    Selecione uma pessoa à esquerda.</div>
                   <div id="rec-detail" style="display:none;">
                     <div style="margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border);">
                       <div style="font-size:0.95rem; font-weight:600;" id="rec-detail-name">—</div>
@@ -89,7 +96,7 @@ const _TAB_MARKUP = `
                     </div>
                     <div
                       style="font-size:0.78rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;">
-                      Recomendações ativas</div>
+                      Histórico</div>
                     <div id="rec-list">
                       <div class="loading" style="padding:16px;">Carregando...</div>
                     </div>
@@ -106,49 +113,75 @@ let _recSelectedUser = null;     // {id, display_name, email}
 let _recPickedTeaching = null;   // {vol, file, topic_idx, title_pt, title_ja}
 let _recTeachingSearchTimer = null;
 let _recCurrentRecs = [];        // recs do usuário selecionado (p/ apagar playlist inteira)
+let _recMsgError = '';           // erro ao buscar as mensagens recebidas (a lista segue sem elas)
 
 async function loadRecommendationsTab() {
-  // Garante que a lista de usuários esteja carregada (a aba Usuários
-  // popula allUsers; se admin abrir Recomendações primeiro, refazemos).
-  if (!Array.isArray(allUsers) || allUsers.length === 0) {
-    const { data, error } = await supabase.rpc('admin_get_users');
-    if (error) {
-      document.getElementById('rec-user-list').innerHTML = `<div class="msg err" style="margin:12px;">Erro: ${_escHtml(error.message)}</div>`;
+  _recEnsureStyle();
+  // Lista de usuários (a aba Usuários popula allUsers; se o admin abrir
+  // Conversas primeiro, refazemos) e mensagens recebidas, juntas.
+  const needUsers = !Array.isArray(allUsers) || allUsers.length === 0;
+  const [usersRes, msgErr] = await Promise.all([
+    needUsers ? supabase.rpc('admin_get_users') : Promise.resolve(null),
+    loadInboxMessages(),
+  ]);
+  if (usersRes) {
+    if (usersRes.error) {
+      document.getElementById('rec-user-list').innerHTML = `<div class="msg err" style="margin:12px;">Erro: ${_escHtml(usersRes.error.message)}</div>`;
       return;
     }
-    setAllUsers(data || []);
+    setAllUsers(usersRes.data || []);
   }
+  _recMsgError = msgErr ? (msgErr.message || 'erro') : '';
   renderRecUserList();
+  if (_recSelectedUser) recLoadList(true);
+}
+
+// Redesenha depois de responder/apagar uma mensagem (chamado por inbox.js).
+function conversasRefresh() {
+  renderRecUserList();
+  if (_recSelectedUser) recLoadList(true);
 }
 
 function renderRecUserList() {
   const container = document.getElementById('rec-user-list');
   if (!container) return;
-  const query = (document.getElementById('rec-user-search')?.value || '').toLowerCase();
-  const filtered = (allUsers || []).filter(u =>
-    (u.display_name || '').toLowerCase().includes(query) ||
-    (u.email || '').toLowerCase().includes(query)
-  );
-  if (filtered.length === 0) {
-    container.innerHTML = '<div style="padding:16px; color:var(--text-muted); font-size:0.85rem;">Nenhum usuário encontrado.</div>';
+  const query = document.getElementById('rec-user-search')?.value || '';
+  const { waiting, others } = splitPeople(allUsers, getInboxMessages(), query);
+  const errHtml = _recMsgError
+    ? `<div class="msg err" style="margin:8px; font-size:0.78rem;">Não foi possível carregar as mensagens recebidas: ${_escHtml(_recMsgError)}</div>`
+    : '';
+  if (waiting.length + others.length === 0) {
+    container.innerHTML = errHtml + '<div style="padding:16px; color:var(--text-muted); font-size:0.85rem;">Nenhuma pessoa encontrada.</div>';
     return;
   }
-  container.innerHTML = filtered.map(u => {
+  const row = ({ user: u, total, pending }) => {
     const idEsc = _escHtml(u.id);
     const nameEsc = _escHtml(u.display_name || 'Sem nome');
     const emailEsc = _escHtml(u.email || '—');
-    const active = _recSelectedUser && _recSelectedUser.id === u.id ? ' style="background:var(--accent-soft, rgba(184,134,11,0.12)); border-left:3px solid var(--accent);"' : '';
+    const on = _recSelectedUser && _recSelectedUser.id === u.id;
+    const badge = pending
+      ? `<span class="conv-count" title="${pending} sem resposta">${pending}</span>`
+      : total ? `<span class="conv-count conv-count-quiet" title="${total} mensagem(ns), todas respondidas">💬 ${total}</span>` : '';
     return `
-      <div onclick="recSelectUser('${idEsc}')" style="padding:10px 12px; cursor:pointer; border-bottom:1px solid var(--border);"${active}>
-        <div style="font-size:0.88rem; font-weight:500;">${nameEsc}</div>
-        <div style="font-size:0.72rem; color:var(--text-muted);">${emailEsc}</div>
+      <div class="conv-person${on ? ' is-on' : ''}" role="button" tabindex="0" onclick="recSelectUser('${idEsc}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();recSelectUser('${idEsc}')}">
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:0.88rem; font-weight:500;">${nameEsc}</div>
+          <div style="font-size:0.72rem; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${emailEsc}</div>
+        </div>
+        ${badge}
       </div>
     `;
-  }).join('');
+  };
+  const label = (t) => `<div class="conv-list-label">${t}</div>`;
+  container.innerHTML = errHtml
+    + (waiting.length ? label('Aguardando resposta') + waiting.map(row).join('') : '')
+    + (waiting.length && others.length ? label('Todas as pessoas') : '')
+    + others.map(row).join('');
 }
 
 function recSelectUser(userId) {
-  const u = (allUsers || []).find(x => x.id === userId);
+  // Inclui quem escreveu mas não está na lista de usuários.
+  const u = peopleFromMessages(allUsers, getInboxMessages()).find(x => x.id === userId);
   if (!u) return;
   _recSelectedUser = u;
   document.getElementById('rec-detail-empty').style.display = 'none';
@@ -189,6 +222,10 @@ function recSelectUser(userId) {
   }
   renderRecUserList();
   recLoadList();
+  // No celular a lista fica em cima do histórico: leva a tela até ele.
+  if (window.matchMedia && window.matchMedia('(max-width: 700px)').matches) {
+    document.getElementById('rec-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 // Estilo do grupo de playlist (recolhível). Idempotente.
@@ -203,18 +240,51 @@ function _recEnsureStyle() {
     .rec-admin-pl > summary:hover { background: rgba(184,134,11,0.06); }
     .rec-admin-pl-chevron { transition: transform .2s ease; }
     .rec-admin-pl[open] .rec-admin-pl-chevron { transform: rotate(180deg); }
+    .conv-list-label { padding: 8px 12px 6px; font-size: 0.68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); background: var(--surface, var(--bg)); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1; }
+    .conv-person { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; }
+    .conv-person:hover { background: rgba(184,134,11,0.06); }
+    .conv-person:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .conv-person.is-on { background: var(--accent-soft, rgba(184,134,11,0.12)); border-left-color: var(--accent); }
+    .conv-count { flex-shrink: 0; min-width: 20px; padding: 1px 7px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 0.72rem; font-weight: 600; text-align: center; box-sizing: border-box; }
+    .conv-count-quiet { background: transparent; color: var(--text-muted); font-weight: 500; padding: 1px 0; }
+    .conv-card { padding: 10px 12px; background: var(--surface, var(--bg)); border: 1px solid var(--border); border-radius: 5px; }
+    .conv-msg { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: 4px; background: var(--bg); }
+    .conv-msg.is-pending { border-left-color: var(--accent); }
+    .conv-msg-head { display: flex; align-items: flex-start; gap: 8px; }
+    .conv-msg-who { flex: 1; min-width: 0; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); line-height: 1.7; }
+    .conv-msg-body { margin-top: 6px; font-size: 0.9rem; font-style: italic; line-height: 1.5; color: var(--text-main); white-space: pre-line; overflow-wrap: anywhere; }
+    .conv-tag { display: inline-block; font-size: 0.65rem; font-weight: 600; padding: 1px 7px; border-radius: 3px; margin-left: 4px; white-space: nowrap; }
+    .conv-tag-ok { background: rgba(44,138,62,0.15); color: #2c8a3e; }
+    .conv-tag-wait { background: rgba(184,134,11,0.18); color: var(--accent); }
+    .conv-acts { display: flex; gap: 6px; flex-shrink: 0; }
+    .conv-act { background: none; border: 1px solid var(--border); color: var(--text-muted); padding: 4px 10px; font-size: 0.7rem; border-radius: 3px; cursor: pointer; text-decoration: none; white-space: nowrap; font-family: inherit; }
+    .conv-act-accent { border-color: var(--accent); color: var(--accent); }
+    .conv-reply { margin-top: 10px; padding: 10px 12px; background: rgba(44,138,62,0.07); border-left: 3px solid #2c8a3e; border-radius: 4px; }
+    .conv-reply-label { font-size: 0.68rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #2c8a3e; margin-bottom: 4px; }
+    .conv-reply-text { font-size: 0.86rem; color: var(--text-main); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+    .conv-compose { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .conv-compose textarea { width: 100%; padding: 8px 10px; font-size: 0.85rem; border: 1px solid var(--border); border-radius: 5px; resize: vertical; box-sizing: border-box; font-family: inherit; background: var(--bg); color: var(--text-main); }
+    .conv-send { padding: 5px 14px; font-size: 0.78rem; background: var(--accent); color: #fff; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-family: inherit; }
+    .conv-quote { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--border); }
+    .conv-quote-label { font-size: 0.66rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); }
+    .conv-quote-text { font-size: 0.84rem; color: var(--text-muted); font-style: italic; line-height: 1.5; white-space: pre-line; }
   `;
   document.head.appendChild(s);
 }
 
-async function recLoadList() {
+// quiet: redesenha sem trocar a lista por "Carregando..." (depois de responder
+// ou apagar, para a tela não pular).
+async function recLoadList(quiet) {
   const container = document.getElementById('rec-list');
   if (!_recSelectedUser) return;
-  container.innerHTML = '<div class="loading" style="padding:16px;">Carregando...</div>';
+  const uid = _recSelectedUser.id;
+  if (!quiet) container.innerHTML = '<div class="loading" style="padding:16px;">Carregando...</div>';
   const [{ data, error }, listensRes] = await Promise.all([
     supabase.rpc('admin_get_user_recommendations', { p_user_id: _recSelectedUser.id }),
     supabase.rpc('admin_get_user_audio_listens', { p_user_id: _recSelectedUser.id }),
   ]);
+  // A pessoa selecionada mudou enquanto a resposta vinha: este desenho já não vale.
+  if (!_recSelectedUser || _recSelectedUser.id !== uid) return;
   if (error) {
     container.innerHTML = `<div class="msg err">Erro: ${_escHtml(error.message)}</div>`;
     return;
@@ -224,8 +294,10 @@ async function recLoadList() {
   // Escutas de áudio do usuário (audio_path → {max_percent, completed}) p/ o selo.
   const listenByPath = {};
   (listensRes && listensRes.data ? listensRes.data : []).forEach(l => { listenByPath[l.audio_path] = l; });
-  if (recs.length === 0) {
-    container.innerHTML = '<div style="padding:16px; color:var(--text-muted); font-size:0.85rem; text-align:center;">Nenhuma recomendação ativa.</div>';
+  // Recomendações + mensagens desta pessoa, na ordem do histórico.
+  const threads = buildThreads(recs, getInboxMessages().filter(m => m.user_id === uid));
+  if (threads.length === 0) {
+    container.innerHTML = '<div style="padding:16px; color:var(--text-muted); font-size:0.85rem; text-align:center;">Nenhuma recomendação nem mensagem ainda.</div>';
     return;
   }
   // Estados:
@@ -236,7 +308,8 @@ async function recLoadList() {
   // visual distinto. Admin não recebe notificação — só vê histórico.
   const now = new Date();
   _recEnsureStyle();
-  const renderRecCard = (r) => {
+  // msgs: respostas da pessoa a esta recomendação (ficam dentro do cartão).
+  const renderRecCard = (r, msgs = []) => {
     const isAudio = !!r.audio_path;
     const isPoetry = r.vol === 'poetry';
     const title = isAudio
@@ -295,7 +368,8 @@ async function recLoadList() {
       expiresHtml = ` · <span style="color:${c};">⏱ ${lbl}</span>`;
     }
 
-    const cardStyle = inactive
+    // Arquivada ou expirada fica apagada, a não ser que tenha conversa dentro.
+    const cardStyle = inactive && !msgs.length
       ? 'padding:10px 12px; background:transparent; border:1px dashed var(--border); border-radius:5px; opacity:0.7;'
       : 'padding:10px 12px; background:var(--surface, var(--bg)); border:1px solid var(--border); border-radius:5px;';
 
@@ -317,51 +391,50 @@ async function recLoadList() {
             <button onclick="recDelete('${_escHtml(r.id)}')" style="background:none; border:1px solid var(--border); color:var(--text-muted); padding:4px 10px; font-size:0.7rem; border-radius:3px; cursor:pointer;" title="Apagar permanentemente">✕</button>
           </div>
         </div>
+        ${msgs.map(m => renderMessage(m, { nested: true })).join('')}
       </div>
     `;
   };
 
-  // Agrupa por playlist (source_collection_id). Degrada suave: enquanto a
-  // migration v16 não roda (RPC sem o campo), tudo cai em "avulso" (flat).
-  const groups = new Map();
-  const loose = [];
-  recs.forEach(r => {
-    const cid = r.source_collection_id;
-    if (cid) {
-      if (!groups.has(cid)) groups.set(cid, { name: r.source_collection_name || 'Coletânea', items: [] });
-      groups.get(cid).items.push(r);
-    } else loose.push(r);
-  });
-
-  let html = '';
-  for (const [cid, g] of groups) {
+  // Coletânea (source_collection_id): as recomendações dela num bloco que
+  // recolhe. Quem monta os grupos é buildThreads; sem o campo no RPC, tudo
+  // vem avulso.
+  const renderGroup = (g) => {
+    const cid = g.cid;
     const cntLbl = g.items.length === 1 ? 'ensinamento' : 'ensinamentos';
-    const readN = g.items.filter(it => it.read_at).length;
+    const readN = g.items.filter(it => it.rec.read_at).length;
     const readBadge = readN ? ` · <span style="color:#2c8a3e;">${readN} lida${readN > 1 ? 's' : ''}</span>` : '';
-    const open = g.items.length <= 4 ? ' open' : '';
+    // Com resposta esperando, abre sempre: a pendência não pode ficar escondida.
+    const open = g.items.length <= 4 || g.pending ? ' open' : '';
+    const waitBadge = g.pending ? ` <span class="conv-tag conv-tag-wait">● ${g.pending} aguardando resposta</span>` : '';
     const body = '<div style="padding:8px; display:flex; flex-direction:column; gap:8px; border-top:1px solid var(--border);">'
-      + g.items.map(renderRecCard).join('') + '</div>';
+      + g.items.map(it => renderRecCard(it.rec, it.messages)).join('') + '</div>';
     // Arquivar/desarquivar a playlist inteira (reversível). preventDefault
     // impede o clique de alternar o <details>.
-    const allArchived = g.items.every(it => it.archived_at);
+    const allArchived = g.items.every(it => it.rec.archived_at);
     const archGroupLbl = allArchived ? '↩ Desarquivar coletânea' : '🗄 Arquivar coletânea';
     const archGroupBtn = `<button onclick="event.preventDefault();event.stopPropagation();recSetGroupArchived('${_escHtml(cid)}', ${allArchived ? 'false' : 'true'})" title="${allArchived ? 'Desarquivar todos os itens da coletânea' : 'Arquivar todos os itens da coletânea (move pra Arquivadas do usuário)'}" style="background:none; border:1px solid var(--border); color:var(--text-muted); padding:4px 9px; font-size:0.68rem; border-radius:3px; cursor:pointer; white-space:nowrap; flex-shrink:0;">${archGroupLbl}</button>`;
     // Apagar a coletânea inteira (permanente). preventDefault impede o <details> de alternar.
     const delGroupBtn = `<button onclick="event.preventDefault();event.stopPropagation();recDeleteGroup('${_escHtml(cid)}')" title="Apagar a coletânea inteira deste usuário (permanente)" style="background:none; border:1px solid var(--border); color:#c0392b; padding:4px 9px; font-size:0.68rem; border-radius:3px; cursor:pointer; white-space:nowrap; flex-shrink:0;">🗑 Apagar coletânea</button>`;
-    html += `
+    return `
       <details class="rec-admin-pl"${open} style="border:1px solid var(--border); border-radius:6px; overflow:hidden;">
         <summary style="display:flex; align-items:center; gap:8px; padding:11px 12px; cursor:pointer; background:var(--surface, var(--bg));">
           <span style="font-size:1rem; flex-shrink:0;">📂</span>
           <span style="flex:1; min-width:0; font-size:0.86rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${_escHtml(g.name)}</span>
-          <span style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap; flex-shrink:0;">${g.items.length} ${cntLbl}${readBadge}</span>
+          <span style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap; flex-shrink:0;">${g.items.length} ${cntLbl}${readBadge}${waitBadge}</span>
           ${archGroupBtn}
           ${delGroupBtn}
           <svg class="rec-admin-pl-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--text-muted); flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
         </summary>
         ${body}
       </details>`;
-  }
-  html += loose.map(renderRecCard).join('');
+  };
+
+  const html = threads.map(it =>
+    it.kind === 'group' ? renderGroup(it)
+      : it.kind === 'rec' ? renderRecCard(it.rec, it.messages)
+        : renderMessage(it.message)
+  ).join('');
 
   container.innerHTML = '<div style="display:flex; flex-direction:column; gap:8px;">' + html + '</div>';
 }
@@ -860,6 +933,7 @@ document.addEventListener('click', (e) => {
 
 Object.assign(window, {
   loadRecommendationsTab,
+  conversasRefresh,
   renderRecUserList,
   recSelectUser,
   recDebounceTeachingSearch,

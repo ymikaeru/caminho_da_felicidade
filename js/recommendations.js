@@ -576,7 +576,7 @@
   // "Responder" sob o texto do Reverendo, usado no rodapé de áudio (os cartões
   // de Ensinamento e poema usam _replyInline). Só texto, como o resto da cartinha.
   // recReplyAttrs (study-messages.js) devolve '' quando não cabe botão: sem
-  // texto na recomendação, sem login, ou a página não carrega o canal.
+  // login, ou a página não carrega o canal.
   function _replyBtn(r, title, lang) {
     const attrs = typeof window.recReplyAttrs === 'function' ? window.recReplyAttrs(r, title) : '';
     if (!attrs) return '';
@@ -803,7 +803,7 @@
         const players = audioList.map((r, i) => {
           const audioTitle = r.audio_title || (lang === 'ja' ? '音声' : 'Áudio');
           const src = r._audioUrl || '';
-          const aNote = r.note ? `<div style="font-family:'Crimson Pro',Georgia,serif;font-size:0.96rem;color:var(--text-muted);font-style:italic;line-height:1.45;">"${_esc(r.note)}"</div>${_replyBtn(r, audioTitle, lang)}` : '';
+          const aNote = r.note ? `<div style="font-family:'Crimson Pro',Georgia,serif;font-size:0.96rem;color:var(--text-muted);font-style:italic;line-height:1.45;">"${_esc(r.note)}"</div>${_replyBtn(r, audioTitle, lang)}` : _replyBtn(r, audioTitle, lang);
           const mt = i > 0 ? 'margin-top:22px;' : '';
           return src ? `
             <div class="zaudio" data-src="${_esc(src)}" data-audio-path="${_esc(r.audio_path)}"

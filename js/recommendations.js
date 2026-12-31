@@ -573,6 +573,16 @@
     setTimeout(update, 120);
   }
 
+  // "Responder" sob o texto do Reverendo. Só texto, como o resto da cartinha.
+  // recReplyAttrs (study-messages.js) devolve '' quando não cabe botão: sem
+  // texto na recomendação, quem vê é admin, ou a página não carrega o canal.
+  function _replyBtn(r, title, lang) {
+    const attrs = typeof window.recReplyAttrs === 'function' ? window.recReplyAttrs(r, title) : '';
+    if (!attrs) return '';
+    return `<div><button type="button" class="rec-reply-btn" ${attrs}
+        style="background:none;border:none;padding:6px 0;margin:-2px 0 0;min-height:32px;color:var(--accent);font-family:var(--font-ui);font-size:0.78rem;font-weight:600;letter-spacing:.02em;cursor:pointer;">${lang === 'ja' ? '返信する' : 'Responder'}</button></div>`;
+  }
+
   function _renderList(list) {
     const ul = document.getElementById('recommendationsResults');
     if (!ul) return;
@@ -664,9 +674,13 @@
       const expHtml = _expHtml(r, lang);
       const metaParts = [recommender, date, expHtml].filter(Boolean);
       const meta = metaParts.join(`<span style="margin:0 4px;opacity:0.35;">·</span>`);
-      const noteHtml = r.note
+      const noteText = r.note
         ? `<div style="font-family:'Crimson Pro',Georgia,serif;font-size:0.96rem;color:var(--text-muted);font-style:italic;line-height:1.5;">"${_esc(r.note)}"</div>`
         : '';
+      const recTitle = r.vol === 'poetry'
+        ? (r.poem_title || '')
+        : ((lang === 'ja' && r.title_ja) ? r.title_ja : (r.title_pt || ''));
+      const noteHtml = noteText + _replyBtn(r, recTitle, lang);
       if (r.vol === 'poetry') {
         let phref = `${basePath}${r.file}.html?poem=${encodeURIComponent(r.poem_topic_id || '')}&hl_scroll=1`;
         if (lang === 'ja') phref += '&lang=ja';
@@ -775,7 +789,7 @@
         const players = audioList.map((r, i) => {
           const audioTitle = r.audio_title || (lang === 'ja' ? '音声' : 'Áudio');
           const src = r._audioUrl || '';
-          const aNote = r.note ? `<div style="font-family:'Crimson Pro',Georgia,serif;font-size:0.96rem;color:var(--text-muted);font-style:italic;line-height:1.45;">"${_esc(r.note)}"</div>` : '';
+          const aNote = r.note ? `<div style="font-family:'Crimson Pro',Georgia,serif;font-size:0.96rem;color:var(--text-muted);font-style:italic;line-height:1.45;">"${_esc(r.note)}"</div>${_replyBtn(r, audioTitle, lang)}` : '';
           const mt = i > 0 ? 'margin-top:22px;' : '';
           return src ? `
             <div class="zaudio" data-src="${_esc(src)}" data-audio-path="${_esc(r.audio_path)}"

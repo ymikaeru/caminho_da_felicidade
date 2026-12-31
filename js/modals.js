@@ -198,7 +198,9 @@ function buildHighlightsModal() {
 
 // Compositor "Compartilhar com o Reverendo" — usado por study-messages.js.
 // Lazy-built no primeiro openShareWithReverendo(). O título do ensinamento
-// (#shareTeachingTitle) é preenchido via textContent pelo JS.
+// (#shareTeachingTitle) é preenchido via textContent pelo JS. Na resposta a
+// uma indicação (openReplyToRecommendation) o mesmo JS troca o título da
+// janela, o rótulo e o placeholder, e mostra o texto citado (#shareRecNote).
 function buildShareModal() {
   if (_modalExists('shareModal')) return;
   const lang = localStorage.getItem('site_lang') || 'pt';
@@ -226,8 +228,10 @@ function buildShareModal() {
     '<h2 id="shareModalTitle" style="font-size: 1.2rem; margin:0; color: var(--accent);">' + title + '</h2>' +
     '</div>' +
     '<div style="padding: 4px 24px 24px;">' +
-    '<div style="font-size:0.66rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); font-weight:600; margin-bottom:6px; font-family:var(--font-ui);">' + aboutLabel + '</div>' +
+    '<div id="shareAboutLabel" style="font-size:0.66rem; text-transform:uppercase; letter-spacing:.1em; color:var(--text-muted); font-weight:600; margin-bottom:6px; font-family:var(--font-ui);">' + aboutLabel + '</div>' +
     '<div id="shareTeachingTitle" style="font-family:\'Crimson Pro\',Georgia,serif; font-size:1.1rem; font-weight:600; color:var(--text-main); line-height:1.3; margin-bottom:16px;"></div>' +
+    // Só na resposta a uma indicação: o texto do Reverendo, citado (textContent).
+    '<div id="shareRecNote" hidden style="margin:-6px 0 16px; padding-left:12px; border-left:2px solid var(--accent); font-family:\'Crimson Pro\',Georgia,serif; font-size:0.98rem; font-style:italic; color:var(--text-muted); line-height:1.5; white-space:pre-line; max-height:9em; overflow-y:auto;"></div>' +
     '<textarea id="shareBody" rows="5" placeholder="' + placeholder + '" style="width:100%; padding:12px 14px; font-size:0.95rem; border:1px solid var(--border); border-radius:6px; resize:vertical; font-family:inherit; background:var(--bg,#fff); color:inherit; box-sizing:border-box;"></textarea>' +
     '<div style="font-size:0.72rem; color:var(--text-muted); margin-top:8px; line-height:1.5;">' + guideline + '</div>' +
     '<div id="shareMsg" style="font-size:0.82rem; min-height:1.2em; margin-top:8px;"></div>' +

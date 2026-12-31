@@ -129,7 +129,7 @@ Tabelas principais:
 | `teachings_topics` | **Espelho FTS/semântico** dos ensinamentos (~17k linhas): `tsv_pt` (tsvector) + `embedding` (halfvec, índice HNSW). Leitura pública. |
 | `search_logs`, `search_aliases` | Analytics de busca + expansão de consulta |
 | `study_recommendations` | Recomendações admin→usuário (ensino/áudio/playlist/poema); trigger dispara push |
-| `study_messages` | Canal privado usuário→Reverendo |
+| `study_messages` | Canal privado usuário→Reverendo. Uma mensagem pode ser resposta a uma recomendação que veio com texto (`recommendation_id` + cópia do texto em `rec_note`, `study_messages_v2.sql`); o botão "Responder" dos cartões é de `study-messages.js` |
 | `study_posts` (+ `study_post_reactions`) | Mural anônimo com pré-moderação |
 | `collections` (+ `collection_items`) | Playlists de curadoria (admin) |
 | `push_subscriptions` | Inscrições Web Push |

@@ -71,15 +71,31 @@ function renderInbox() {
 
 function _renderCard(m, now) {
   const isPoem = m.vol === 'poetry';
+  // vol 'audio': resposta a uma recomendação de áudio (não há página para abrir).
+  const isAudio = m.vol === 'audio';
   const title = isPoem
     ? (m.title_snapshot || '(poema)')
+    : isAudio ? (m.title_snapshot || 'Áudio')
     : (m.title_pt || m.title_snapshot || '(sem título)');
   const refLine = isPoem
     ? `Poesia · ${_escHtml(m.file)}`
+    : isAudio ? 'Áudio recomendado'
     : `${_escHtml(VOL_SHORT[m.vol] || m.vol)} · ${_escHtml(m.file)}#${m.topic_idx}`;
   const openHref = isPoem
     ? `${encodeURIComponent(m.file)}.html?poem=${encodeURIComponent(m.poem_topic_id || '')}&hl_scroll=1`
     : `reader.html?vol=${encodeURIComponent(m.vol)}&file=${encodeURIComponent(m.file)}&topic=${encodeURIComponent(m.topic_idx)}`;
+  // Resposta a uma recomendação: rec_note é o texto enviado, copiado na hora
+  // (a recomendação pode ter sido apagada depois; aí recommendation_id é null).
+  const isReply = !!(m.recommendation_id || m.rec_note);
+  const replyTag = isReply
+    ? `<span style="display:inline-block; font-size:0.65rem; font-weight:600; padding:1px 7px; border-radius:3px; background:var(--border); color:var(--text-muted); margin-left:6px;">↩ resposta a uma recomendação</span>`
+    : '';
+  const recNoteBlock = m.rec_note
+    ? `<div style="margin-top:8px; padding-left:10px; border-left:2px solid var(--border);">
+        <div style="font-size:0.66rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--text-muted);">Texto da recomendação</div>
+        <div style="font-size:0.84rem; color:var(--text-muted); font-style:italic; line-height:1.5; white-space:pre-line;">"${_escHtml(m.rec_note)}"</div>
+      </div>`
+    : '';
 
   const sender = _escHtml(m.sender_name || 'Sem nome');
   const email = _escHtml(m.sender_email || '—');
@@ -110,17 +126,17 @@ function _renderCard(m, now) {
   }
 
   // Repassar a todos — Ensinamento e poema (ver cabeçalho).
-  const repassarBtn = `<button onclick="inboxRepassar('${_escHtml(m.id)}')" style="background:none; border:1px solid var(--accent); color:var(--accent); padding:4px 10px; font-size:0.7rem; border-radius:3px; cursor:pointer; white-space:nowrap;" title="Repassar a todos os ministros (vira recomendação)">↗ Repassar a todos</button>`;
+  const repassarBtn = isAudio ? '' : `<button onclick="inboxRepassar('${_escHtml(m.id)}')" style="background:none; border:1px solid var(--accent); color:var(--accent); padding:4px 10px; font-size:0.7rem; border-radius:3px; cursor:pointer; white-space:nowrap;" title="Repassar a todos os ministros (vira recomendação)">↗ Repassar a todos</button>`;
 
   return `
     <div style="padding:12px 14px; background:var(--surface, var(--bg)); border:1px solid var(--border); border-radius:6px;">
       <div style="display:flex; align-items:flex-start; gap:8px;">
         <div style="flex:1; min-width:0;">
-          <div style="font-size:0.82rem; font-weight:600;">${sender} ${stateTag}</div>
+          <div style="font-size:0.82rem; font-weight:600;">${sender} ${stateTag}${replyTag}</div>
           <div style="font-size:0.7rem; color:var(--text-muted); margin-top:1px;">${email} · ${created}</div>
         </div>
         <div style="display:flex; gap:6px; flex-shrink:0;">
-          <a href="${openHref}" target="_blank" rel="noopener" style="background:none; border:1px solid var(--border); color:var(--text-muted); padding:4px 10px; font-size:0.7rem; border-radius:3px; cursor:pointer; text-decoration:none; white-space:nowrap;" title="Abrir o ensinamento/poema numa nova aba">↗ Abrir</a>
+          ${isAudio ? '' : `<a href="${openHref}" target="_blank" rel="noopener" style="background:none; border:1px solid var(--border); color:var(--text-muted); padding:4px 10px; font-size:0.7rem; border-radius:3px; cursor:pointer; text-decoration:none; white-space:nowrap;" title="Abrir o ensinamento/poema numa nova aba">↗ Abrir</a>`}
           ${repassarBtn}
           <button onclick="inboxDelete('${_escHtml(m.id)}')" style="background:none; border:1px solid var(--border); color:var(--text-muted); padding:4px 10px; font-size:0.7rem; border-radius:3px; cursor:pointer;" title="Apagar permanentemente">✕</button>
         </div>
@@ -128,6 +144,7 @@ function _renderCard(m, now) {
       <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border);">
         <div style="font-size:0.82rem; font-weight:600; color:var(--text-main);">${_escHtml(title)}</div>
         <div style="font-size:0.68rem; color:var(--text-muted); margin-top:1px;">${refLine}</div>
+        ${recNoteBlock}
         <div style="font-size:0.9rem; color:var(--text-main); margin-top:8px; font-style:italic; line-height:1.5;">"${_escHtml(m.body)}"</div>
       </div>
       ${replyBlock}

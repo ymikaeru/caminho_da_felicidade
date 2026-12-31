@@ -6,6 +6,10 @@
 //     aberto no reader (extrai vol/file/título como reader-recommend.js).
 //   - openShareWithReverendoPoem(meta): idem, a partir de um card de poema
 //     (meta = {vol:'poetry', file, poem_topic_id, title}).
+//   - openReplyToRecommendation(rec): o mesmo compositor, em resposta a uma
+//     recomendação que veio com um texto. Os cartões (recommendations.js e
+//     recomendacoes-page.js) só desenham o botão .rec-reply-btn com
+//     recReplyAttrs(); o clique é tratado aqui.
 //   - openMyConversations(): modal com as mensagens enviadas + respostas;
 //     marca respostas como vistas (esvazia o badge).
 //   - initStudyMessages(): on load, busca o sumário e revela o botão de
@@ -175,8 +179,14 @@
   }
 
   // ── trava de scroll (igual recommendations.js) ────────────────────
+  // _weLocked: a resposta abre POR CIMA da cartinha de recomendações, que já
+  // travou o body. Travar de novo guardaria scroll 0, e destravar ao fechar
+  // soltaria a página atrás da cartinha ainda aberta.
   let _savedScrollY = 0;
+  let _weLocked = false;
   function _lockScroll() {
+    if (document.body.style.position === 'fixed') { _weLocked = false; return; }
+    _weLocked = true;
     _savedScrollY = window.scrollY || window.pageYOffset || 0;
     document.body.style.top = `-${_savedScrollY}px`;
     document.body.style.position = 'fixed';
@@ -186,7 +196,8 @@
     document.body.style.overflow = 'hidden';
   }
   function _unlockScroll() {
-    if (document.body.style.position !== 'fixed') return;
+    if (!_weLocked || document.body.style.position !== 'fixed') return;
+    _weLocked = false;
     document.body.style.position = '';
     document.body.style.top = '';
     document.body.style.left = '';
@@ -205,13 +216,10 @@
   // ============================================================
   function _open(topicIdx, poemMeta) {
     if (typeof isLoggedIn === 'function' && !isLoggedIn()) return;
-    if (typeof buildShareModal === 'function') buildShareModal();
-    const overlay = document.getElementById('shareModal');
-    if (!overlay) return;
-
     const lang = _lang();
+    let ctx;
     if (poemMeta && poemMeta.vol) {
-      _shareCtx = {
+      ctx = {
         vol: poemMeta.vol, file: poemMeta.file,
         topic_idx: 0, poem_topic_id: poemMeta.poem_topic_id || null,
         title: poemMeta.title || (lang === 'ja' ? '(詩)' : '(poema)'),
@@ -222,8 +230,80 @@
         alert(lang === 'ja' ? '教えを特定できませんでした。' : 'Não consegui identificar o Ensinamento atual.');
         return;
       }
-      _shareCtx = meta;
+      ctx = meta;
     }
+    _show(ctx);
+  }
+
+  // ── Responder a uma recomendação ──────────────────────────────────
+  // Quem responde é o usuário comum; o admin é quem recomenda.
+  function _canReply() {
+    try {
+      return typeof isLoggedIn === 'function' && isLoggedIn()
+        && !(typeof isAdminUser === 'function' && isAdminUser());
+    } catch (e) { return false; }
+  }
+
+  // Atributos do botão "Responder" de um cartão de recomendação, ou '' quando
+  // não cabe botão (sem texto do Reverendo, ou quem vê é admin). O cartão põe
+  // a classe rec-reply-btn e o estilo dele; o clique é tratado aqui embaixo.
+  function _replyAttrs(r, title) {
+    if (!r || !r.id || !String(r.note || '').trim() || !_canReply()) return '';
+    const a = {
+      'data-reply-rec': r.id,
+      'data-vol': r.vol || '',
+      'data-file': r.file || '',
+      'data-topic': r.topic_idx != null ? r.topic_idx : 0,
+      'data-poem': r.poem_topic_id || '',
+      'data-title': title || '',
+      'data-note': r.note,
+    };
+    return Object.keys(a).map(k => `${k}="${_esc(a[k])}"`).join(' ');
+  }
+
+  function _openReply(rec) {
+    if (!rec || !rec.id || !_canReply()) return;
+    _show({
+      vol: rec.vol || null, file: rec.file || null,
+      topic_idx: Number(rec.topic_idx) || 0,
+      poem_topic_id: rec.poem_topic_id || null,
+      title: rec.title || '',
+      recommendation_id: rec.id,
+      note: String(rec.note || '').trim(),
+    });
+  }
+
+  // A mesma janela serve para compartilhar e para responder: muda o título,
+  // o rótulo e o placeholder, e a resposta mostra o texto recebido.
+  function _setComposerMode(reply, note) {
+    const ja = _lang() === 'ja';
+    const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    set('shareModalTitle', reply
+      ? (ja ? 'ご住職に返信' : 'Responder ao Reverendo')
+      : (ja ? 'ご住職に共有' : 'Compartilhar com o Reverendo'));
+    set('shareAboutLabel', reply
+      ? (ja ? 'おすすめへの返信' : 'Em resposta à recomendação')
+      : (ja ? 'この御教えについて' : 'Sobre este Ensinamento'));
+    const body = document.getElementById('shareBody');
+    if (body) {
+      body.placeholder = reply
+        ? (ja ? 'ご住職へのお返事をお書きください...' : 'Escreva sua resposta ao Reverendo...')
+        : (ja ? 'ご住職へのご感想やご質問をお書きください...' : 'Escreva sua reflexão ou pergunta ao Reverendo...');
+    }
+    const quote = document.getElementById('shareRecNote');
+    if (quote) {
+      quote.textContent = reply && note ? `“${note}”` : '';
+      quote.hidden = !(reply && note);
+    }
+  }
+
+  function _show(ctx) {
+    if (typeof buildShareModal === 'function') buildShareModal();
+    const overlay = document.getElementById('shareModal');
+    if (!overlay) return;
+    const lang = _lang();
+    _shareCtx = ctx;
+    _setComposerMode(!!ctx.recommendation_id, ctx.note);
 
     const titleEl = document.getElementById('shareTeachingTitle');
     if (titleEl) titleEl.textContent = _shareCtx.title || (lang === 'ja' ? '(無題)' : '(sem título)');
@@ -254,15 +334,25 @@
     if (submit) submit.disabled = true;
     if (msg) { msg.style.color = 'var(--text-muted)'; msg.textContent = lang === 'ja' ? '送信中...' : 'Enviando...'; }
     try {
-      const { error } = await supa.rpc('send_study_message', {
+      const recId = _shareCtx.recommendation_id || null;
+      const params = {
         p_vol: _shareCtx.vol,
         p_file: _shareCtx.file,
         p_topic_idx: _shareCtx.topic_idx || 0,
         p_poem_topic_id: _shareCtx.poem_topic_id || null,
         p_title: _shareCtx.title || null,
         p_body: text,
-      });
+      };
+      let { error } = await supa.rpc('send_study_message',
+        recId ? { ...params, p_recommendation_id: recId } : params);
+      // Banco ainda sem study_messages_v2.sql (PGRST202 = função com esse
+      // argumento não existe): vai como mensagem comum sobre o mesmo
+      // Ensinamento, sem o vínculo, em vez de perder o que a pessoa escreveu.
+      if (error && recId && error.code === 'PGRST202' && params.p_vol && params.p_file) {
+        ({ error } = await supa.rpc('send_study_message', params));
+      }
       if (error) throw error;
+      if (recId) _markReplied(recId);
       if (msg) { msg.style.color = '#2c8a3e'; msg.textContent = lang === 'ja' ? '✓ 送信しました。' : '✓ Enviado ao Reverendo.'; }
       // Atualiza o estado (agora há ≥1 mensagem → revela o botão de conversas).
       const s = await _fetchSummary();
@@ -282,6 +372,28 @@
     overlay.classList.remove('active');
     _unlockScroll();
   }
+
+  // Depois de enviar, o botão do cartão avisa que a resposta foi (vale até a
+  // lista ser desenhada de novo; a conversa fica em "Minhas conversas").
+  function _markReplied(recId) {
+    const sent = _lang() === 'ja' ? '送信済み ✓' : 'Resposta enviada ✓';
+    document.querySelectorAll('.rec-reply-btn').forEach(b => {
+      if (b.dataset.replyRec !== String(recId)) return;
+      const label = b.querySelector('span') || b;
+      label.textContent = sent;
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('.rec-reply-btn');
+    if (!btn || !btn.dataset.replyRec) return;
+    e.preventDefault();
+    const d = btn.dataset;
+    _openReply({
+      id: d.replyRec, vol: d.vol, file: d.file, topic_idx: d.topic,
+      poem_topic_id: d.poem, title: d.title, note: d.note,
+    });
+  });
 
   // ============================================================
   // Minhas conversas com o Reverendo
@@ -308,19 +420,29 @@
 
     ul.innerHTML = list.map(m => {
       const isPoem = m.vol === 'poetry';
+      const isAudio = m.vol === 'audio';   // resposta a uma recomendação de áudio
       const title = (lang === 'ja' && m.title_ja) ? m.title_ja
-        : (m.title_pt || m.title_snapshot || (isPoem ? (lang === 'ja' ? '(詩)' : '(poema)') : (lang === 'ja' ? '(無題)' : '(sem título)')));
+        : (m.title_pt || m.title_snapshot || (isPoem ? (lang === 'ja' ? '(詩)' : '(poema)') : isAudio ? (lang === 'ja' ? '音声' : 'Áudio') : (lang === 'ja' ? '(無題)' : '(sem título)')));
       let href;
-      if (isPoem) {
+      if (isAudio) {
+        href = `${basePath}recomendacoes.html`;
+      } else if (isPoem) {
         href = `${basePath}${m.file}?poem=${encodeURIComponent(m.poem_topic_id || '')}&hl_scroll=1`;
         if (!m.file.endsWith('.html')) href = `${basePath}${m.file}.html?poem=${encodeURIComponent(m.poem_topic_id || '')}&hl_scroll=1`;
       } else {
         href = `${basePath}reader.html?vol=${encodeURIComponent(m.vol)}&file=${encodeURIComponent(m.file)}`;
         if (m.topic_idx > 0) href += `&topic=${m.topic_idx}`;
       }
-      if (lang === 'ja') href += '&lang=ja';
+      if (lang === 'ja' && !isAudio) href += '&lang=ja';
 
       const youLabel = lang === 'ja' ? 'あなた' : 'Você';
+      // Resposta a uma recomendação: o texto recebido vem antes da resposta.
+      const recNote = m.rec_note
+        ? `<div style="margin-bottom:10px;padding-left:10px;border-left:2px solid var(--border);">
+            <div style="font-size:0.66rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);font-family:var(--font-ui);margin-bottom:3px;">${lang === 'ja' ? 'いただいたおすすめ' : 'Recomendação recebida'}</div>
+            <div style="font-family:'Crimson Pro',Georgia,serif;font-size:0.94rem;color:var(--text-muted);font-style:italic;line-height:1.5;white-space:pre-line;">"${_esc(m.rec_note)}"</div>
+          </div>`
+        : '';
       const yourMsg = `<div style="font-family:'Crimson Pro',Georgia,serif;font-size:0.96rem;color:var(--text-main);font-style:italic;line-height:1.55;">"${_esc(m.body)}"</div>`;
 
       let replyHtml;
@@ -340,6 +462,7 @@
         <li style="padding:14px 24px 22px;border-bottom:1px solid var(--border);">
           <div style="font-size:0.7rem;color:var(--text-muted);font-family:var(--font-ui);margin-bottom:6px;letter-spacing:.02em;">${_esc(youLabel)} · ${relDate(m.created_at)}</div>
           <a href="${href}" style="display:block;font-family:'Crimson Pro',Georgia,serif;font-size:1.06rem;font-weight:600;line-height:1.3;color:var(--text-main);text-decoration:none;margin-bottom:8px;">${_esc(title)}</a>
+          ${recNote}
           ${yourMsg}
           ${replyHtml}
         </li>`;
@@ -479,6 +602,8 @@
 
   window.openShareWithReverendo = _open;                        // (topicIdx)
   window.openShareWithReverendoPoem = (meta) => _open(null, meta);
+  window.openReplyToRecommendation = _openReply;                // ({id, title, note, ...})
+  window.recReplyAttrs = _replyAttrs;                           // (rec, título)
   window.submitShareWithReverendo = _submit;
   window.closeShareModal = _closeShare;
   window.openMyConversations = _openConversations;

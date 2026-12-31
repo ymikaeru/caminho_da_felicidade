@@ -39,7 +39,7 @@ import './admin/tabs/translation-review-guia.js?v=3';
 import './admin/tabs/disciples-reports.js?v=4';
 import './admin/tabs/partial-citations.js?v=26';
 import './admin/tabs/recommendations.js?v=18';
-import './admin/tabs/inbox.js?v=4';
+import './admin/tabs/inbox.js?v=5';
 import './admin/tabs/poetry-versions.js?v=5';
 import './admin/tabs/alignment.js?v=20';
 

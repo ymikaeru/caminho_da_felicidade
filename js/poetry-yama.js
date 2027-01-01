@@ -84,7 +84,9 @@
         <span class="poetry-filter-btn__count">${_sections.length}</span>
       </button>
     `;
-    const items = _sections.map((s, i) => `
+    const items = Order.sortSections(_sections).map((s) => {
+      const i = _sections.indexOf(s);
+      return `
       <button class="poetry-filter-btn ${_activeSectionIdx === i ? 'is-active' : ''}" data-idx="${i}" title="${_esc(s.title_jp)} — ${_esc(s.title_pt)}">
         <span class="poetry-filter-btn__main">
           <span class="lang-pt">${_esc(s.title_pt || s.title_jp)}</span>
@@ -92,7 +94,8 @@
         </span>
         <span class="poetry-filter-btn__count">${s.poems.length}</span>
       </button>
-    `).join('');
+    `;
+    }).join('');
     list.innerHTML = allBtn + items;
     list.querySelectorAll('.poetry-filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -157,9 +160,9 @@
   }
 
   function _renderSection(sec) {
-    const filtered = Order.sort(sec.poems.filter(_matchesQuery));
+    const filtered = sec.poems.filter(_matchesQuery);
     if (filtered.length === 0) return '';
-    return (sec.letter ? Order.headingHtml(sec) : `
+    return `
       <header class="poetry-section-heading">
         <div class="poetry-section-heading__kicker">
           <span class="lang-pt">Seção</span><span class="lang-ja" style="display:none">題目</span>
@@ -174,7 +177,7 @@
         </div>
         ${sec.date_jp ? `<div class="poetry-section-heading__date"><span>${_esc(sec.date_jp)}${sec.year_iso ? ` <span style="opacity:.6">(${sec.year_iso})</span>` : ''}</span></div>` : ''}
         <div class="poetry-section-heading__rule"></div>
-      </header>`) + `
+      </header>
       <div class="poetry-list">
         ${filtered.map(p => _renderPoem(p, sec.title_pt)).join('')}
       </div>
@@ -233,10 +236,8 @@
 
     let html = '';
     if (_activeSectionIdx === null) {
-      if (_showPreface && !_query && !Order.isSorted()) html += _renderPreface();
-      // Em ordem alfabética, as letras tomam o lugar das seções do livro.
-      const groups = Order.isSorted() ? Order.groups(_sections.flatMap(s => s.poems)) : _sections;
-      const allRendered = groups.map(s => _renderSection(s)).filter(Boolean).join('');
+      if (_showPreface && !_query) html += _renderPreface();
+      const allRendered = _sections.map(s => _renderSection(s)).filter(Boolean).join('');
       if (allRendered) {
         html += allRendered;
       } else if (_query) {
@@ -342,7 +343,7 @@
     if (rand) rand.addEventListener('click', _randomPoem);
     const toggle = $('#yamaSidebarToggle');
     if (toggle) toggle.addEventListener('click', _toggleSidebar);
-    Order.mount($('#yamaList'), _render);
+    Order.mountSections($('#yamaSectionList'), _renderSidebar);
     _wireReportButtons();
 
     if (window._poetryHighlights) {

@@ -1294,40 +1294,34 @@ html[lang="ja"] .poetry-card {
   stroke-linejoin: round;
 }
 
-/* ─── Ordem dos poemas (poetry-order.js) ─────────────────────── */
-.poetry-order {
+/* ─── Ordem da lista de seções (poetry-order.js) ─────────────── */
+.poetry-sidebar__label--order {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  margin: 0 0 20px;
-  font-family: var(--font-ui);
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.poetry-order__label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.poetry-order__options {
+.poetry-order {
   display: inline-flex;
+  flex-shrink: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   overflow: hidden;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .poetry-order__btn {
-  min-height: 36px;
-  padding: 6px 14px;
+  min-height: 26px;
+  padding: 3px 10px;
   border: 0;
   background: transparent;
   color: var(--text-main);
   font: inherit;
-  font-size: 13px;
+  font-size: 11px;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s var(--ease), color 0.15s var(--ease);
@@ -1350,21 +1344,6 @@ html[lang="ja"] .poetry-card {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent);
   font-weight: 600;
-}
-
-.poetry-letter-heading {
-  margin: 40px 0 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
-  font-family: var(--font-serif, serif);
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 1.2;
-  color: var(--accent);
-}
-
-.poetry-letter-heading:first-child {
-  margin-top: 0;
 }
 
 /* ─── Responsive ─────────────────────────────────────────────── */
@@ -1487,14 +1466,10 @@ html[lang="ja"] .poetry-card {
     display: none;
   }
 
-  .poetry-order {
-    justify-content: space-between;
-    margin: 4px 0 18px;
-  }
-
   .poetry-order__btn {
-    min-height: 40px;
-    padding: 6px 12px;
+    min-height: 36px;
+    padding: 4px 14px;
+    font-size: 12px;
   }
 
   /* Sticky logo abaixo do header — confirma o filtro ao usuário enquanto

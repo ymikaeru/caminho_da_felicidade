@@ -217,8 +217,9 @@
         <span class="poetry-filter-btn__count">${_sections.length}</span>
       </button>
     `;
-    const items = _sections
-      .map((s, i) => {
+    const items = Order.sortSections(_sections)
+      .map((s) => {
+        const i = _sections.indexOf(s);
         const ptLabel = s.title_pt || s.title_jp;
         const jpLabel = s.title_jp;
         return `
@@ -451,7 +452,7 @@
   }
 
   function _renderSection(sec) {
-    const filtered = Order.sort(sec.poems.filter(_matchesQuery));
+    const filtered = sec.poems.filter(_matchesQuery);
     if (filtered.length === 0) return '';
     return (
       _renderSectionHeading(sec) +
@@ -464,9 +465,7 @@
     let html = '';
     let exhausted = true;
     let totalMatched = 0;
-    // Em ordem alfabética, as letras tomam o lugar das seções do livro.
-    const groups = Order.isSorted() ? Order.groups(_sections.flatMap(s => s.poems)) : _sections;
-    for (const sec of groups) {
+    for (const sec of _sections) {
       const filtered = sec.poems.filter(_matchesQuery);
       if (filtered.length === 0) continue;
       let headerEmitted = false;
@@ -477,7 +476,7 @@
           continue;
         }
         if (!headerEmitted) {
-          html += sec.letter ? Order.headingHtml(sec) : _renderSectionHeading(sec);
+          html += _renderSectionHeading(sec);
           headerEmitted = true;
         }
         html += _renderPoem(p);
@@ -547,7 +546,7 @@
 
     let html = '';
     if (_activeSectionIdx === null) {
-      if (_showPreface && !_query && !Order.isSorted()) html += _renderPreface();
+      if (_showPreface && !_query) html += _renderPreface();
       const { html: allHtml, anyMatch } = _renderAllPaginated();
       if (anyMatch) {
         html += allHtml;
@@ -662,7 +661,7 @@
     if (rand) rand.addEventListener('click', _randomPoem);
     const toggle = $('#poetrySidebarToggle');
     if (toggle) toggle.addEventListener('click', _toggleSidebar);
-    Order.mount($('#poetryList'), () => { _visibleAll = PAGE_SIZE; _render(); });
+    Order.mountSections($('#poetrySectionList'), _renderSidebar);
     _wireReportButtons();
 
     if (window._poetryHighlights) {

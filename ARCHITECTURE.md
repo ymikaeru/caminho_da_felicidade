@@ -68,7 +68,7 @@ Todas as páginas de leitura carregam o mesmo "cabeçalho" de scripts compartilh
 
 **Features:** `highlights.js` (grifar via CSS Custom Highlight API, offsets por caractere, modo tap-to-highlight), `playlists.js` + `playlists-loader.js` (só admin, lazy), `recommendations.js` / `reader-recommend.js` / `poetry-recommend.js`, `study-messages.js` (Canal com o Reverendo / Mural), `translation-report.js` (reportar erro de tradução), `read-time-tracker.js` + `scroll-progress.js` (analytics de leitura), `first-visit-tips.js`, `push-notifications.js` (Web Push), `content-protection.js`.
 
-**Família poesia:** `poetry-{yama,warai,akimaro,gosanka}.js` (leitores por coleção), `poetry-order.js` (ordem do livro / A–Z / 五十音順, comum aos quatro leitores), `poetry-fontsize.js`, `poetry-highlights.js`, `poetry-recommend.js`.
+**Família poesia:** `poetry-{yama,warai,akimaro,gosanka}.js` (leitores por coleção), `poetry-order.js` (ordem da lista de seções: do livro ou alfabética, comum aos quatro leitores), `poetry-fontsize.js`, `poetry-highlights.js`, `poetry-recommend.js`.
 
 **Páginas dedicadas:** `destaques-page.js`, `lidos-page.js`, `recomendacoes-page.js`, `poemas-salvos.js`, `disease-map.js`, `johrei-points.js`, `pontos-mapa.js` (com folha própria `css/pontos-mapa.css`, fora do `styles.min.css`).
 

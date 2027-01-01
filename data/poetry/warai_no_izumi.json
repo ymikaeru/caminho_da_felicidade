@@ -27,7 +27,7 @@
     "total_declared_on_cover": 1093,
     "total_in_original": 1063,
     "translated_here": 1063,
-    "completeness_note_pt": "A capa da edição impressa de 1951 declara 1093首 (1093 poemas), mas a digitalização disponível (rattail.org/gosanka/waraino.html) contém 1063 entradas — 1033 números únicos mais 30 duplicados nas faixas 670–699 (temas '屁でもかぎやがれ' e 'ぶんなぐれ' sobrepostos). Há ainda lacunas de numeração nas faixas 450–499 e 660–669 herdadas do source original. Esta tradução é fiel à fonte digital acessível; os 30 poemas restantes para fechar 1093 só seriam recuperáveis a partir do livro físico de 1951.",
+    "completeness_note_pt": "A capa da edição impressa de 1951 declara 1093首 (1093 poemas), mas a digitalização disponível (rattail.org/gosanka/waraino.html) contém 1063 entradas — 1033 números únicos mais 30 duplicados nas faixas 670–699 (temas '屁でもかぎやがれ' e 'ぶんなぐれ' sobrepostos). Há ainda lacunas de numeração nas faixas 450–499 e 660–669 herdadas do source original. O segundo verso de cada número repetido aparece aqui como 0670-B a 0699-B (id e num 1670–1699, que não existem no livro). Esta tradução é fiel à fonte digital acessível; os 30 poemas restantes para fechar 1093 só seriam recuperáveis a partir do livro físico de 1951.",
     "compiler_jp": "明烏阿呆",
     "compiler_romaji": "Akegarasu Aho",
     "compiler_label_pt": "Selecionador (選者)"
@@ -6744,8 +6744,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0670",
-      "num": 670,
+      "id": "waraino_1670",
+      "num": 1670,
+      "num_label": "0670-B",
       "title": "ウツフ",
       "original": "ぶんなぐるといい音がするだろうよ　アノ禿薬缶",
       "reading": "Bunnagurutoii oto gasurudarouyo / Ano hage yakan",
@@ -6766,8 +6767,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0671",
-      "num": 671,
+      "id": "waraino_1671",
+      "num": 1671,
+      "num_label": "0671-B",
       "title": "ウツフ",
       "original": "ぶんなぐれ　誰を　イヤ大掃除の時　畳を",
       "reading": "Bunnagure / Dare wo / Iya oosouji no toki / Tatami wo",
@@ -6788,8 +6790,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0672",
-      "num": 672,
+      "id": "waraino_1672",
+      "num": 1672,
+      "num_label": "0672-B",
       "title": "ウツフ",
       "original": "初恋の味ですかつてホヽヽヽ　くすぐつたいような\n痒いような　酢つぱいような　カルピスのような\n納豆の……　ヤイヤイ　ぶんなぐるぜ",
       "reading": "Hatsukoi no aji desukatsute ho ho ho ho / Kusugutsutaiyouna\nKayui youna / Su tsupaiyouna / Karupisu noyouna\nNattou no … … / Yaiyai / Bunnaguruze",
@@ -6810,8 +6813,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0673",
-      "num": 673,
+      "id": "waraino_1673",
+      "num": 1673,
+      "num_label": "0673-B",
       "title": "ウツフ",
       "original": "ハツクシヨイ　を堪えたら　尻から　ブウー",
       "reading": "Hatsukushiyoi / Wo kotae tara / Shiri kara / Buuu",
@@ -6832,8 +6836,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0674",
-      "num": 674,
+      "id": "waraino_1674",
+      "num": 1674,
+      "num_label": "0674-B",
       "title": "ウツフ",
       "original": "ハツクシヨイ　と　歯クソと鼻クソと目クソを\n一緒にブツパナシやがつた　アノ爺",
       "reading": "Hatsukushiyoi / To / Ha kuso to hana kuso to me kuso wo\nIsshoni butsupanashi yagatsuta / Ano jii",
@@ -6854,8 +6859,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0675",
-      "num": 675,
+      "id": "waraino_1675",
+      "num": 1675,
+      "num_label": "0675-B",
       "title": "ウツフ",
       "original": "ハツクシヨイ　簡単服の下から　赤い腰巻がダラーリ",
       "reading": "Hatsukushiyoi / Kantan fuku no shitaka ra / Akai koshimaki ga daraari",
@@ -6876,8 +6882,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0676",
-      "num": 676,
+      "id": "waraino_1676",
+      "num": 1676,
+      "num_label": "0676-B",
       "title": "ウツフ",
       "original": "ハツクシヨイ　○○さんあんまり女房に可愛がられるので\nアノ近頃の痩せ方",
       "reading": "Hatsukushiyoi / ○ ○ san'anmari nyoubou ni kawaiga rarerunode\nAno chikagoro no yase hou",
@@ -6898,8 +6905,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0677",
-      "num": 677,
+      "id": "waraino_1677",
+      "num": 1677,
+      "num_label": "0677-B",
       "title": "ウツフ",
       "original": "医者の薬へ祝詞を奏げて服んだら　尚よく効くでしようかと\nお伺すると　神様　ハツクショイ",
       "reading": "Isha no kusuri he norito wo sou gete fuku ndara / Takashi yoku kiku deshiyoukato\nO ukagai suruto / Kamisama / Hatsukushoi",
@@ -6920,8 +6928,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0678",
-      "num": 678,
+      "id": "waraino_1678",
+      "num": 1678,
+      "num_label": "0678-B",
       "title": "ウツフ",
       "original": "寒中胸も脚も丸出の洋装美人続け様に　ハツクシヨイ",
       "reading": "Kanchuu mune mo ashi mo maru deno yousou bijin tsuzuke youni / Hatsukushiyoi",
@@ -6942,8 +6951,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0679",
-      "num": 679,
+      "id": "waraino_1679",
+      "num": 1679,
+      "num_label": "0679-B",
       "title": "ウツフ",
       "original": "魚河岸の哥兄　寒中シヤツ一枚で　ハツクシヨイ\nエーイ　チョツとも寒くねえんだ　ハツクシヨイ",
       "reading": "Uogashi no aniki / Kanchuu shiyatsu ichimai de / Hatsukushiyoi\nEei / Chotsu tomo samuku neenda / Hatsukushiyoi",
@@ -6964,8 +6974,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0680",
-      "num": 680,
+      "id": "waraino_1680",
+      "num": 1680,
+      "num_label": "0680-B",
       "title": "ウツフ",
       "original": "ミロクの世になつたら一夫多妻主養にならねえかな\n神様　ハツクショイ",
       "reading": "Miroku no yoni natsutara kazuo tasai shu you ninaraneekana\nKamisama / Hatsukushoi",
@@ -6986,8 +6997,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0681",
-      "num": 681,
+      "id": "waraino_1681",
+      "num": 1681,
+      "num_label": "0681-B",
       "title": "ウツフ",
       "original": "いくら何でも　僕の媽だけにはいい着物を着せたいよ\n媽（かかあ）大きく　ハツクシヨイ",
       "reading": "Ikura nande mo / Boku no ma dakenihaii kimono wo kise taiyo\nMa ( kakaa ) ookiku / Hatsukushiyoi",
@@ -7008,8 +7020,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0682",
-      "num": 682,
+      "id": "waraino_1682",
+      "num": 1682,
+      "num_label": "0682-B",
       "title": "ウツフ",
       "original": "暗がりの公園に　二人連れ　あつちからもこつちからも\nハツクシヨイ　ハツクシヨイ",
       "reading": "An garino kouen ni / Futarizure re / Atsuchikaramokotsuchikaramo\nHatsukushiyoi / Hatsukushiyoi",
@@ -7030,8 +7043,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0683",
-      "num": 683,
+      "id": "waraino_1683",
+      "num": 1683,
+      "num_label": "0683-B",
       "title": "ウツフ",
       "original": "風邪を引いた弁士登壇して　「ワタクスは　ハツクシヨイ\n只今ソウカイイタスマスタ　ス厶ズ君の為に\nムナサンクヨク一票を」聴衆　ハツクシヨイ",
       "reading": "Kaze wo hii ta benshi toudan shite / ( watakusu ha / Hatsukushiyoi\nTadaima soukaiitasumasuta / Su shi zu kun no tameni\nMunasankuyoku ippyou wo ) choushuu / Hatsukushiyoi",
@@ -7052,8 +7066,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0684",
-      "num": 684,
+      "id": "waraino_1684",
+      "num": 1684,
+      "num_label": "0684-B",
       "title": "ウツフ",
       "original": "糞つ垂野郎　が発明したんだね　下剤は",
       "reading": "Fun tsu sui yarou / Ga hatsumei shitandane / Gezai ha",
@@ -7074,8 +7089,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0685",
-      "num": 685,
+      "id": "waraino_1685",
+      "num": 1685,
+      "num_label": "0685-B",
       "title": "ウツフ",
       "original": "糞つ華野郎　があるから飯が食えるんですよ　おワイ屋さんわね",
       "reading": "Fun tsu kano rou / Gaarukara meshi ga kue rundesuyo / O wai ya sanwane",
@@ -7096,8 +7112,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0686",
-      "num": 686,
+      "id": "waraino_1686",
+      "num": 1686,
+      "num_label": "0686-B",
       "title": "ウツフ",
       "original": "糞つ垂野郎　ここを何処と心得ちよるか\n雪隠じやない　公園じやぞ",
       "reading": "Fun tsu sui yarou / Kokowo doko to kokoroe chiyoruka\nSetchin jiyanai / Kouen jiyazo",
@@ -7118,8 +7135,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0687",
-      "num": 687,
+      "id": "waraino_1687",
+      "num": 1687,
+      "num_label": "0687-B",
       "title": "ウツフ",
       "original": "糞つ垂野郎　を上手に使つてみえる大先生のお腕には感心しますよ\n大先生（実は　私も糞つ垂野郎ですがね）",
       "reading": "Fun tsu sui yarou / Wo jouzu ni tsukatsu temieru daisensei noo ude niha kanshin shimasuyo\nDaisensei ( jitsuha / Watashi mo fun tsu sui yarou desugane )",
@@ -7140,8 +7158,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0688",
-      "num": 688,
+      "id": "waraino_1688",
+      "num": 1688,
+      "num_label": "0688-B",
       "title": "ウツフ",
       "original": "糞つ垂野郎　奴貴様が来てから糞壷が直に一パイになるぞ\nチト加減せんかい",
       "reading": "Fun tsu sui yarou / Yatsu kisama ga kite kara fun tsubo ga suguni ichi pai ninaruzo\nChito kagen senkai",
@@ -7162,8 +7181,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0689",
-      "num": 689,
+      "id": "waraino_1689",
+      "num": 1689,
+      "num_label": "0689-B",
       "title": "ウツフ",
       "original": "糞つ垂野郎　が多すぎて　娑婆は臭え事　臭え事",
       "reading": "Fun tsu sui yarou / Ga oosu gite / Shaba ha shuu e koto / Shuu e koto",
@@ -7184,8 +7204,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0690",
-      "num": 690,
+      "id": "waraino_1690",
+      "num": 1690,
+      "num_label": "0690-B",
       "title": "ウツフ",
       "original": "アヽいい気持だと　雪隠で天国気分の　糞垂野郎",
       "reading": "A a ii kimochi dato / Setchin de tengokukibun no / Fun sui yarou",
@@ -7206,8 +7227,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0691",
-      "num": 691,
+      "id": "waraino_1691",
+      "num": 1691,
+      "num_label": "0691-B",
       "title": "ウツフ",
       "original": "子供曰く「お父ちやん　今日は旗日だとお母ちやんが言うから\n旗を出してね」ナンダ此糞垂野郎",
       "reading": "Kodomo iwaku ( o chichi chiyan / Konnichiha hatabi datoo haha chiyanga iu kara\nHata wo dashi tene ) nanda kore fun sui yarou",
@@ -7228,8 +7250,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0692",
-      "num": 692,
+      "id": "waraino_1692",
+      "num": 1692,
+      "num_label": "0692-B",
       "title": "ウツフ",
       "original": "女給の前では気前をみせ　家へ帰れば女房の湯銭まで\nケチケチしやがる　此糞垂野郎",
       "reading": "Jokyuu no mae deha kimae womise / Ie he kaere ba nyoubou no yusen made\nKechikechi shiyagaru / Kore fun sui yarou",
@@ -7250,8 +7273,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0693",
-      "num": 693,
+      "id": "waraino_1693",
+      "num": 1693,
+      "num_label": "0693-B",
       "title": "ウツフ",
       "original": "オイ女　もうちつとこつちへ来いよ　エツヘヽヽヽ\n「何をするんですよ　此糞垂野郎」",
       "reading": "Oi onna / Mouchitsutokotsuchihe koi yo / Etsuhe etsuhe etsuhe etsuhe\n( naniwo surundesuyo / Kore fun sui yarou )",
@@ -7272,8 +7296,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0694",
-      "num": 694,
+      "id": "waraino_1694",
+      "num": 1694,
+      "num_label": "0694-B",
       "title": "ウツフ",
       "original": "チヨイチヨイ私にくいつこうとする　犬のような　糞垂野郎",
       "reading": "Chiyoichiyoi watashi nikuitsukoutosuru / Inu noyouna / Fun sui yarou",
@@ -7294,8 +7319,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0695",
-      "num": 695,
+      "id": "waraino_1695",
+      "num": 1695,
+      "num_label": "0695-B",
       "title": "ウツフ",
       "original": "肥料車（こえぐるま）曳く牛曰く「人間つて奴は\nどいつもこいつも　糞垂野郎ばかりだ」",
       "reading": "Hiryou kuruma ( koeguruma ) hiku ushi iwaku ( ningen tsute yatsu ha\nDoitsumokoitsumo / Fun sui yarou bakarida )",
@@ -7316,8 +7342,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0696",
-      "num": 696,
+      "id": "waraino_1696",
+      "num": 1696,
+      "num_label": "0696-B",
       "title": "ウツフ",
       "original": "とうとうあの娘の聟（むこ）になりやがつたな\nアノ碌でなしの　アノ此糞垂野郎めが",
       "reading": "Toutouano musume no muko ( muko ) ninariyagatsutana\nAno roku denashino / Ano kore fun sui yarou mega",
@@ -7338,8 +7365,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0697",
-      "num": 697,
+      "id": "waraino_1697",
+      "num": 1697,
+      "num_label": "0697-B",
       "title": "ウツフ",
       "original": "「大峠は凡そ何時頃ですか」と伺えば　大先生は\n「お前みたいな糞垂野郎のクタバる時だ」との御言葉でありました",
       "reading": "( ootouge ha bon so nanjigoro desuka ) to ukagae ba / Daisensei ha\n( o mae mitaina fun sui yarou no kutaba ru toki da ) tono okotoba dearimashita",
@@ -7360,8 +7388,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0698",
-      "num": 698,
+      "id": "waraino_1698",
+      "num": 1698,
+      "num_label": "0698-B",
       "title": "ウツフ",
       "original": "今朝から一度もしないのに　糞つ垂野郎とは之如何（これいかに）\n（真黒な尻を隠す所を雪隠というが如し）",
       "reading": "Kesa kara ichido moshinainoni / Fun tsu sui yarou toha yuki ika ( koreikani )\n( makkuro na shiri wo kakusu tokoro wo setchin toiuga gotoshi )",
@@ -7382,8 +7411,9 @@
       "mood": "Humorístico"
     },
     {
-      "id": "waraino_0699",
-      "num": 699,
+      "id": "waraino_1699",
+      "num": 1699,
+      "num_label": "0699-B",
       "title": "ウツフ",
       "original": "糞を垂れるより外能のない奴が　ツマリ　糞垂野郎さ",
       "reading": "Fun wo tare ruyori soto nou nonai yatsu ga / Tsumari / Fun sui yarou sa",

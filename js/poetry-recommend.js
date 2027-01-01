@@ -152,7 +152,7 @@
       alert('Não consegui identificar o poema (sem âncora). Recarregue a página.');
       return;
     }
-    _open({ topicId, number: isNaN(n) ? 0 : n, poemTitle, poemText });
+    _open({ topicId, number: isNaN(n) ? 0 : n, label: card.dataset.poemLabel || '', poemTitle, poemText });
   });
 
   // Rótulo guardado em poem_title — auto-explicativo na lista do usuário.
@@ -329,7 +329,7 @@
     _ctx = ctx;
     _build();
     _selectedUserIds.clear();
-    const composed = _composeTitle(ctx.number, ctx.poemTitle);
+    const composed = _composeTitle(ctx.label || ctx.number, ctx.poemTitle);
     document.getElementById('poemRecTitle').textContent = composed;
     document.getElementById('poemRecRef').textContent =
       `${COLLECTIONS[COLL].name} · ${ctx.topicId}`;
@@ -377,7 +377,7 @@
       p_collection: COLL,
       p_poem_number: _ctx.number || 0,
       p_poem_topic_id: _ctx.topicId,
-      p_poem_title: _composeTitle(_ctx.number, _ctx.poemTitle),
+      p_poem_title: _composeTitle(_ctx.label || _ctx.number, _ctx.poemTitle),
       p_poem_text: _ctx.poemText || null,
       p_note: note || null,
       p_expires_at: _expiresIso(),

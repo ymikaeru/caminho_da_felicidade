@@ -13,6 +13,23 @@ const repetidos = (campo) => {
   return [...vistos].filter(([, n]) => n > 1).map(([v]) => v);
 };
 
+test('ids e números são únicos', () => {
+  assert.deepEqual(repetidos('id'), []);
+  assert.deepEqual(repetidos('num'), []);
+});
+
+// Salvos e links são remontados a partir do número (salvos-page.js).
+test('o id de cada verso sai do seu número', () => {
+  const fora = poems.filter(p => p.id !== `waraino_${String(p.num).padStart(4, '0')}`).map(p => p.id);
+  assert.deepEqual(fora, []);
+});
+
+test('o segundo verso dos pares 670–699 mostra o número da fonte', () => {
+  const rotulados = poems.filter(p => p.num_label);
+  assert.equal(rotulados.length, 30);
+  for (const p of rotulados) assert.equal(p.num_label, `${String(p.num - 1000).padStart(4, '0')}-B`);
+});
+
 test('nenhum verso traz o romaji de outro', () => {
   assert.deepEqual(repetidos('reading'), []);
 });

@@ -132,7 +132,8 @@
 
   function _renderPoem(p, sectionTitle) {
     const num = p.number != null ? String(p.number).padStart(3, '0') : '';
-    const title = p.title ? `<span class="poetry-card__title">${_highlight(p.title, _query)}</span>` : '';
+    // O título só existe em português; no site em japonês não aparece.
+    const title = p.title ? `<span class="poetry-card__title lang-pt">${_highlight(p.title, _query)}</span>` : '';
     // Romaji no modo PT; hiragana (furigana do rattail) no modo JP.
     const reading =
       (p.reading ? `<div class="poetry-card__reading lang-pt">${_highlight(p.reading, _query)}</div>` : '') +

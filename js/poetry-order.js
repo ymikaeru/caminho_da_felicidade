@@ -89,12 +89,8 @@
 
   function jaKey(s) {
     if (s.title_furigana) return _onlyKana(s.title_furigana);
-    // Uma seção do Yama to Mizu tem os títulos PT/JP trocados, outra traz o
-    // português entre parênteses no campo japonês.
-    for (const t of [s.title_jp, s.title_pt]) {
-      const kana = SECTION_KANA[String(t || '').replace(/\s+/g, '').split('(')[0]];
-      if (kana) return _onlyKana(kana);
-    }
+    const kana = SECTION_KANA[String(s.title_jp || '').replace(/\s+/g, '')];
+    if (kana) return _onlyKana(kana);
     return romajiToKana(s.title_romaji) || _onlyKana(String(s.title_jp || ''));
   }
 

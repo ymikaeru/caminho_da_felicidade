@@ -599,7 +599,7 @@
         return;
       }
       let composed = collName;
-      if (!isNaN(n) && n) composed += ' · № ' + n;
+      if (!isNaN(n) && n) composed += ' · № ' + (card.dataset.poemLabel || n);
       if (poemTitle) composed += ' — ' + poemTitle;
       _open(null, { vol: 'poetry', file: slug, poem_topic_id: topicId, title: composed });
     });

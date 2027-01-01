@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const DATA_URL = 'data/poetry/warai_no_izumi.json?v=5';
+  const DATA_URL = 'data/poetry/warai_no_izumi.json?v=7';
   const PAGE_SIZE = 60;
 
   // Romanização + glosa em PT-BR para os 24 títulos temáticos.
@@ -55,6 +55,10 @@
   let _showPreface = true;
   let _meishuOnly = false;     // filtro "só pseudônimo de Meishu-Sama (阿　呆)"
   let _meishuCount = 0;        // qtd de poemas de 阿　呆, calculada no load
+
+  // A fonte repete os números 670–699: o segundo verso de cada par tem num
+  // 1670–1699 (chave dos salvos) e mostra num_label ("0670-B").
+  const _numLabel = (p) => p.num_label || (p.num != null ? String(p.num).padStart(4, '0') : '');
 
   const $ = (sel) => document.querySelector(sel);
   const Order = window._poetryOrder;   // poetry-order.js
@@ -269,7 +273,7 @@
   // Marcamos o pseudônimo de Meishu-Sama com modificador no card para
   // diferenciá-lo sutilmente dos pseudônimos dos discípulos.
   function _renderPoem(p) {
-    const num = p.num != null ? String(p.num).padStart(4, '0') : '';
+    const num = _numLabel(p);
     let penname = '';
     if (p.author_penname) {
       const isMeishu = p.author_penname === MEISHU_PENNAME;
@@ -289,7 +293,7 @@
     const topicId = p.id || `waraino_${num}`;
     const hlBtn = window._poetryHighlights ? window._poetryHighlights.renderCardButton() : '';
     return `
-      <article class="poetry-card" data-poem-topic-id="${_esc(topicId)}" data-poem-index="${p.num}">
+      <article class="poetry-card" data-poem-topic-id="${_esc(topicId)}" data-poem-index="${p.num}"${p.num_label ? ` data-poem-label="${_esc(p.num_label)}"` : ''}>
         <div class="poetry-card__head">
           <span class="poetry-card__num">№ ${_esc(num)}</span>
           ${titleHtml}
@@ -534,7 +538,7 @@
       if (!card) return;
       const p = _findPoem(card.dataset.poemTopicId);
       if (!p || typeof window.openTranslationReport !== 'function') return;
-      const parts = [`№ ${String(p.num).padStart(4, '0')}`];
+      const parts = [`№ ${_numLabel(p)}`];
       if (p.original) parts.push(p.original);
       if (p.translation_pt) parts.push('— ' + p.translation_pt);
       window.openTranslationReport(parts.join('\n'), { topicId: card.dataset.poemTopicId, vol: 'poetry', file: 'warai-no-izumi' });
@@ -564,7 +568,7 @@
             if (!p) return null;
             const g = _gloss(p.title || '');
             const ptCap = g.pt ? g.pt.charAt(0).toUpperCase() + g.pt.slice(1) : g.romaji;
-            const num = String(p.num).padStart(4, '0');
+            const num = _numLabel(p);
             const tema = ptCap || p.title || '';
             return {
               topicIndex: p.num,

@@ -441,7 +441,7 @@
         if (isPoem) {
             // POEMA: sem título pesado — só uma legenda pequena (Poema ·
             // coletânea · №) e o VERSO como protagonista, em fonte de poema.
-            const numLabel = (String(f.topicTitle || '').match(/№\s*[\d０-９]+/) || [`№ ${f.topic || 0}`])[0];
+            const numLabel = (String(f.topicTitle || '').match(/№\s*[\d０-９]+(?:-B)?/) || [`№ ${f.topic || 0}`])[0];
             const collName = volTopic.replace(/^\(|\)$/g, '');
             mainInner =
                 `<div class="fav-poem-caption"><span class="fav-poem-badge">${isPt ? 'Poema' : '詩'}</span>` +
@@ -558,7 +558,7 @@
                 out.push({
                     type: 'poem',
                     collection: coll ? coll.pt : f.file,
-                    number: poem.number != null ? poem.number : poem.num,
+                    number: poem.num_label || (poem.number != null ? poem.number : poem.num),
                     title: poem.title || '',
                     original: poem.original || '',
                     reading: poem.reading || '',

@@ -32,6 +32,12 @@
   // Sincroniza com o leitor (localStorage 'readMarks') e a nuvem (_cloudSync),
   // então marcar aqui reflete no leitor e na página "Lidos", e vice-versa.
   let _readSet = new Set();
+  // poem_title = "<Coletânea> · № N — <Título>". Só no Warai no Izumi o título
+  // é do original; nas outras foi criado na tradução e não é mostrado.
+  const poemLabel = (r) => r.file === 'warai-no-izumi'
+    ? (r.poem_title || '')
+    : (r.poem_title || '').replace(/(№ \d+) — [\s\S]*$/, '$1');
+
   const _readKey = (vol, file, topic) => `${vol}|${file}|${topic || 0}`;
   async function _loadReadSet() {
     const set = new Set();
@@ -156,7 +162,7 @@
       // Responder), sem ocupar espaço próprio. Áudio não tem linha de meta:
       // o botão dele segue na coluna de ações, mais abaixo.
       const replyTitle = r.audio_path ? (r.audio_title || '')
-        : r.vol === 'poetry' ? (r.poem_title || '')
+        : r.vol === 'poetry' ? poemLabel(r)
         : normNums((lang === 'ja' && r.title_ja) ? r.title_ja : (r.title_pt || ''));
       const replyAttrs = typeof window.recReplyAttrs === 'function' ? window.recReplyAttrs(r, replyTitle) : '';
       const replyTip = lang === 'ja' ? 'ご住職に返信' : 'Responder ao Reverendo';
@@ -253,7 +259,7 @@
 
       // ── POESIA ────────────────────────────────────────────────────────
       if (r.vol === 'poetry') {
-        const ptitle = r.poem_title || '(poema)';
+        const ptitle = poemLabel(r) || '(poema)';
         let phref = `${base}${r.file}.html?poem=${encodeURIComponent(r.poem_topic_id || '')}&hl_scroll=1`;
         if (lang === 'ja') phref += '&lang=ja';
         // Só a tradução em PT — limpo e legível

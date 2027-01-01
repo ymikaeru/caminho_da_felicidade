@@ -553,7 +553,6 @@ window.buildMyConversationsModal = buildMyConversationsModal;
       // forma — waka não tem primeiras linhas, tem cinco versos.
       card.innerHTML =
         '<p class="disc-origin">' + _escModal(_dOrigin(c)) + '</p>' +
-        (c.t ? '<h3 class="disc-title">' + _escModal(c.t) + '</h3>' : '') +
         '<p class="disc-poem-jp">' + _escModal(c.jp || '') + '</p>' +
         (c.rj ? '<p class="disc-poem-rj">' + _escModal(c.rj) + '</p>' : '') +
         '<p class="disc-poem-pt">' + _escModal(c.pt || '') + '</p>';

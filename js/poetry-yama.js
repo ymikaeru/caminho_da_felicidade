@@ -70,8 +70,7 @@
       (p.original || '').toLowerCase().includes(q) ||
       (p.reading || '').toLowerCase().includes(q) ||
       (p.reading_hira || '').toLowerCase().includes(q) ||
-      (p.translation || '').toLowerCase().includes(q) ||
-      (p.title || '').toLowerCase().includes(q)
+      (p.translation || '').toLowerCase().includes(q)
     );
   }
 
@@ -132,8 +131,7 @@
 
   function _renderPoem(p, sectionTitle) {
     const num = p.number != null ? String(p.number).padStart(3, '0') : '';
-    // O título só existe em português; no site em japonês não aparece.
-    const title = p.title ? `<span class="poetry-card__title lang-pt">${_highlight(p.title, _query)}</span>` : '';
+    // p.title não é mostrado: foi criado na tradução, o original não tem título por poema.
     // Romaji no modo PT; hiragana (furigana do rattail) no modo JP.
     const reading =
       (p.reading ? `<div class="poetry-card__reading lang-pt">${_highlight(p.reading, _query)}</div>` : '') +
@@ -144,7 +142,6 @@
       <article class="poetry-card" data-poem-topic-id="${_esc(topicId)}" data-poem-index="${p.number}">
         <div class="poetry-card__head">
           <span class="poetry-card__num">№ ${_esc(num)}</span>
-          ${title}
           ${hlBtn}
         </div>
         <div class="poetry-card__original">${_highlight(p.original, _query)}</div>

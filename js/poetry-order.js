@@ -2,11 +2,10 @@
  * poetry-order.js — ordem dos poemas nas 6 coletâneas.
  *
  *   livro = ordem da publicação (padrão)
- *   pt    = A–Z pelo título em português, sem contar o artigo inicial
- *           (no Warai no Izumi o título é o tema, então vale a tradução)
+ *   pt    = A–Z pela tradução em português, sem contar o artigo inicial
  *   ja    = 五十音順 pela leitura em kana
  *
- * No site em japonês o título em português não aparece: 'pt' vale como 'ja'.
+ * No site em japonês a tradução não aparece: 'pt' vale como 'ja'.
  * A escolha dura a sessão e acompanha o leitor de uma coletânea para outra.
  */
 (function () {
@@ -19,7 +18,7 @@
 
   // ─── Chave em português ─────────────────────────────────────
   function ptKey(p) {
-    const text = String(p.translation_pt || p.title || p.translation || '');
+    const text = String(p.translation_pt || p.translation || '');
     const clean = text.replace(/^[^\p{L}\p{N}]+/u, '');
     return clean.replace(/^(?:os?|as?|um|uma|uns|umas)\s+[^\p{L}\p{N}]*(?=[\p{L}\p{N}])/iu, '');
   }
@@ -146,7 +145,7 @@
           <span class="lang-pt">Do livro</span><span class="lang-ja">掲載順</span>
         </button>
         <button type="button" class="poetry-order__btn lang-pt" data-order="pt"
-                title="Ordem alfabética em português, sem contar o artigo inicial" aria-label="Alfabética em português, A a Z">A–Z</button>
+                title="Ordem alfabética pela tradução em português, sem contar o artigo inicial" aria-label="Alfabética em português, A a Z">A–Z</button>
         <button type="button" class="poetry-order__btn" data-order="ja"
                 title="Ordem alfabética japonesa, pela leitura (五十音順)">
           <span class="lang-pt" lang="ja">あいうえお</span><span class="lang-ja">五十音順</span>

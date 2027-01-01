@@ -9,7 +9,7 @@
      poesia.html → poetry_pool_all.json (as seis coletâneas da seção)
 
    BILÍNGUE: no modo japonês some tudo que é apoio pra quem não lê
-   japonês — romaji, tradução e título em português —, e o nome da
+   japonês — romaji e tradução —, e o nome da
    coletânea aparece em japonês. O pool só traz o nome romanizado.
 
    Tudo que depende de idioma é resolvido pelo mecanismo do site (spans
@@ -66,11 +66,7 @@
     pt.textContent = p.pt || '';
     pt.style.display = ja ? 'none' : '';
 
-    // Título é só do português (o pool não traz o japonês); a coletânea tem
-    // nome nos dois idiomas.
-    const t = document.getElementById('pmTitle');
-    t.textContent = p.t ? p.t + ' · ' : '';
-    t.style.display = ja ? 'none' : '';
+    // p.t (título) não é mostrado: foi criado na tradução, não é do original.
 
     // Os DOIS nomes são escritos sempre; quem escolhe qual mostrar é o
     // setLanguage, pelos .lang-pt/.lang-ja. Antes eu decidia aqui, e o nome

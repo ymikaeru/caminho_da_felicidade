@@ -17,6 +17,7 @@
   let _showPreface = true;
 
   const $ = (sel) => document.querySelector(sel);
+  const Order = window._poetryOrder;   // poetry-order.js
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
   function _esc(s) {
@@ -158,9 +159,9 @@
   }
 
   function _renderSection(sec) {
-    const filtered = sec.poems.filter(_matchesQuery);
+    const filtered = Order.sort(sec.poems.filter(_matchesQuery));
     if (filtered.length === 0) return '';
-    return `
+    return (sec.letter ? Order.headingHtml(sec) : `
       <header class="poetry-section-heading">
         <div class="poetry-section-heading__kicker">
           <span class="lang-pt">Seção</span><span class="lang-ja" style="display:none">題目</span>
@@ -175,7 +176,7 @@
         </div>
         ${sec.date_jp ? `<div class="poetry-section-heading__date"><span>${_esc(sec.date_jp)}${sec.year_iso ? ` <span style="opacity:.6">(${sec.year_iso})</span>` : ''}</span></div>` : ''}
         <div class="poetry-section-heading__rule"></div>
-      </header>
+      </header>`) + `
       <div class="poetry-list">
         ${filtered.map(p => _renderPoem(p, sec.title_pt)).join('')}
       </div>
@@ -234,8 +235,10 @@
 
     let html = '';
     if (_activeSectionIdx === null) {
-      if (_showPreface && !_query) html += _renderPreface();
-      const allRendered = _sections.map(s => _renderSection(s)).filter(Boolean).join('');
+      if (_showPreface && !_query && !Order.isSorted()) html += _renderPreface();
+      // Em ordem alfabética, as letras tomam o lugar das seções do livro.
+      const groups = Order.isSorted() ? Order.groups(_sections.flatMap(s => s.poems)) : _sections;
+      const allRendered = groups.map(s => _renderSection(s)).filter(Boolean).join('');
       if (allRendered) {
         html += allRendered;
       } else if (_query) {
@@ -271,23 +274,14 @@
 
   function _randomPoem() {
     const flat = [];
-    _sections.forEach((s, i) => s.poems.forEach((p, j) => flat.push({ p, sectionIdx: i, poemIdx: j })));
+    _sections.forEach((s, i) => s.poems.forEach(p => flat.push({ p, sectionIdx: i })));
     if (flat.length === 0) return;
     const pick = flat[Math.floor(Math.random() * flat.length)];
     _activeSectionIdx = pick.sectionIdx;
     _showPreface = false;
     _render();
     // Scroll to that poem
-    setTimeout(() => {
-      const cards = document.querySelectorAll('#yamaList .poetry-card');
-      const target = cards[pick.poemIdx];
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        target.style.transition = 'background 0.5s';
-        target.style.background = 'var(--accent-mid)';
-        setTimeout(() => { target.style.background = ''; }, 1500);
-      }
-    }, 80);
+    setTimeout(() => _scrollToPoemCard(`yama_n${pick.p.number}`, true), 80);
   }
 
   function _toggleSidebar() {
@@ -350,6 +344,7 @@
     if (rand) rand.addEventListener('click', _randomPoem);
     const toggle = $('#yamaSidebarToggle');
     if (toggle) toggle.addEventListener('click', _toggleSidebar);
+    Order.mount($('#yamaList'), _render);
     _wireReportButtons();
 
     if (window._poetryHighlights) {

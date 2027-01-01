@@ -57,6 +57,7 @@
   let _meishuCount = 0;        // qtd de poemas de 阿　呆, calculada no load
 
   const $ = (sel) => document.querySelector(sel);
+  const Order = window._poetryOrder;   // poetry-order.js
 
   function _esc(s) {
     return String(s == null ? '' : s)
@@ -161,7 +162,7 @@
     if (_activeTheme) base = _byTheme.get(_activeTheme) || [];
     if (_meishuOnly) base = base.filter(p => p.author_penname === MEISHU_PENNAME);
     if (_query) base = base.filter(_matchesQuery);
-    return base;
+    return Order.sort(base);
   }
 
   // Filtro de autor "Por Akegarasu Aho" — renderizado abaixo da busca, separado
@@ -390,7 +391,7 @@
     let html = '';
 
     // Prefácio: só na visão "todos os temas" e sem busca ativa.
-    if (_showPreface && !_activeTheme && !_query && !_meishuOnly) {
+    if (_showPreface && !_activeTheme && !_query && !_meishuOnly && !Order.isSorted()) {
       html += _renderPreface();
     }
 
@@ -436,7 +437,10 @@
       `;
     }
 
-    html += `<div class="poetry-list">${slice.map(_renderPoem).join('')}</div>`;
+    const groups = Order.isSorted() ? Order.groups(slice) : [{ poems: slice }];
+    html += groups.map(g =>
+      `${g.letter ? Order.headingHtml(g) : ''}<div class="poetry-list">${g.poems.map(_renderPoem).join('')}</div>`
+    ).join('');
 
     // Load more
     if (slice.length < list.length) {
@@ -544,6 +548,7 @@
     if (rand) rand.addEventListener('click', _randomPoem);
     const toggle = $('#waraiSidebarToggle');
     if (toggle) toggle.addEventListener('click', _toggleSidebar);
+    Order.mount($('#waraiList'), () => { _visible = PAGE_SIZE; _render(); });
     _wireReportButtons();
 
     if (window._poetryHighlights) {

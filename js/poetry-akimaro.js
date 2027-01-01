@@ -77,8 +77,7 @@
       (p.original || '').toLowerCase().includes(q) ||
       (p.reading || '').toLowerCase().includes(q) ||
       (p.reading_hira || '').toLowerCase().includes(q) ||
-      (p.translation || '').toLowerCase().includes(q) ||
-      (p.title || '').toLowerCase().includes(q)
+      (p.translation || '').toLowerCase().includes(q)
     );
   }
 
@@ -224,11 +223,7 @@
   function _renderPoem(p) {
     const num = p.number != null ? String(p.number).padStart(3, '0') : '';
     const pending = !!p.translation_pending;
-    // Título só no modo PT: é um título editorial criado na tradução —
-    // o tanka original não tem título individual (pedido de usuário).
-    const title = p.title
-      ? `<span class="poetry-card__title lang-pt">${_highlight(p.title, _query)}</span>`
-      : '';
+    // p.title não é mostrado: foi criado na tradução, o original não tem título por poema.
     // Romaji no modo PT; hiragana no modo JP (alternados via .lang-pt/.lang-ja).
     const reading =
       (p.reading
@@ -277,7 +272,6 @@
       <article class="poetry-card${pending ? ' poetry-card--pending' : ''}" data-poem-topic-id="${_esc(topicId)}" data-poem-index="${p.number}">
         <div class="poetry-card__head">
           <span class="poetry-card__num">№ ${_esc(num)}</span>
-          ${title}
           ${dateTag}
           ${pendingTag}
           ${hlBtn}

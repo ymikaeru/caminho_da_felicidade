@@ -678,6 +678,11 @@
     const audioList = list.filter(r => r.audio_path);
     const otherList = list.filter(r => !r.audio_path);
 
+    // poem_title = "<Coletânea> · № N — <Título>". Só no Warai no Izumi o título
+    // é do original; nas outras foi criado na tradução e não é mostrado.
+    const poemLabel = (r) => r.file === 'warai-no-izumi'
+      ? (r.poem_title || '')
+      : (r.poem_title || '').replace(/(№ \d+) — [\s\S]*$/, '$1');
     // Renderiza UM item (poema ou ensinamento). showArchive=false p/ itens de
     // playlist — a playlist é arquivada como UNIDADE no cabeçalho do grupo.
     const renderItem = (r, opts) => {
@@ -687,7 +692,7 @@
       const date = relDate(r.created_at);
       const expHtml = _expHtml(r, lang);
       const recTitle = r.vol === 'poetry'
-        ? (r.poem_title || '')
+        ? poemLabel(r)
         : ((lang === 'ja' && r.title_ja) ? r.title_ja : (r.title_pt || ''));
       // "Responder" entra como último item da linha de meta (ver _replyInline).
       const metaParts = [recommender, date, expHtml, _replyInline(r, recTitle, lang)].filter(Boolean);
@@ -698,11 +703,10 @@
       if (r.vol === 'poetry') {
         let phref = `${basePath}${r.file}.html?poem=${encodeURIComponent(r.poem_topic_id || '')}&hl_scroll=1`;
         if (lang === 'ja') phref += '&lang=ja';
-        // poem_title = "<Coletânea> · № N — <Título>" (ver _composeTitle, poetry-recommend.js).
-        const raw = r.poem_title || '(poema)';
-        const dash = raw.indexOf(' — ');
-        const kicker = dash >= 0 ? raw.slice(0, dash).trim() : '';
-        const ptitle = dash >= 0 ? raw.slice(dash + 3).trim() : raw;
+        const raw = poemLabel(r) || '(poema)';
+        const parts = raw.match(/^(.*?№ \d+(?:-[A-Z])?) — ([\s\S]*)$/);
+        const kicker = parts ? parts[1].trim() : '';
+        const ptitle = parts ? parts[2].trim() : raw;
         const below = ptExcerpt(r.poem_text) + noteHtml;
         return card({ kicker, title: ptitle, titleHref: phref, meta, below: below || '', recId: r.id, archive: !!opts.archive, tag });
       }

@@ -21,17 +21,29 @@ const BOOKS = ['akimaro_kineishu', 'gosanka_kaitei', 'gosanka_shikiten', 'gosank
 
 test('ordem do livro é o padrão e não mexe na lista', () => {
   const O = load(undefined);
-  const list = [{ title: 'B' }, { title: 'A' }];
+  const list = [{ translation: 'B' }, { translation: 'A' }];
   assert.equal(O.isSorted(), false);
   assert.equal(O.sort(list), list);
 });
 
 test('português: ignora artigo inicial, aspas e acento', () => {
   const O = load('pt');
-  const titles = ['O Zênite', 'A Água', 'Árvore', 'Aurora', 'As Flores', '"O bambu"', 'Oásis', 'Uma Camélia'];
-  assert.deepEqual([...O.sort(titles.map(title => ({ title })))].map(p => p.title),
+  const texts = ['O Zênite', 'A Água', 'Árvore', 'Aurora', 'As Flores', '"O bambu"', 'Oásis', 'Uma Camélia'];
+  assert.deepEqual([...O.sort(texts.map(translation => ({ translation })))].map(p => p.translation),
     ['A Água', 'Árvore', 'Aurora', '"O bambu"', 'Uma Camélia', 'As Flores', 'Oásis', 'O Zênite']);
-  assert.equal(O.groups([{ title: 'A Água' }])[0].letter, 'A');
+  assert.equal(O.groups([{ translation: 'A Água' }])[0].letter, 'A');
+});
+
+test('português: vale a tradução, não o título criado na tradução', () => {
+  const g = load('pt').groups([{ title: 'Alegria no Mundo', translation: 'Caminhando juntos' }]);
+  assert.equal(g[0].letter, 'C');
+});
+
+test('só o Warai no Izumi mostra título no card', () => {
+  for (const f of ['yama', 'akimaro', 'gosanka']) {
+    assert.doesNotMatch(read(`js/poetry-${f}.js`), /poetry-card__title/, f);
+  }
+  assert.match(read('js/poetry-warai.js'), /poetry-card__title/);
 });
 
 test('japonês: 五十音順, com katakana e dakuten junto da letra base', () => {
@@ -44,7 +56,7 @@ test('japonês: 五十音順, com katakana e dakuten junto da letra base', () =>
 
 test('no site em japonês, A–Z vale como 五十音順', () => {
   const O = load('pt', 'ja');
-  assert.equal(O.groups([{ title: 'A Água', reading_hira: 'みず' }])[0].letter, 'み');
+  assert.equal(O.groups([{ translation: 'A Água', reading_hira: 'みず' }])[0].letter, 'み');
 });
 
 test('romaji vira kana, e o kana do verso corrige romaji errado', () => {

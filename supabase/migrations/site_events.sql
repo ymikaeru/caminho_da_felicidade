@@ -238,6 +238,8 @@ REVOKE ALL ON FUNCTION public.admin_get_site_analytics(text, int) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.admin_get_site_analytics(text, int) TO authenticated;
 
 -- 5. Função de retenção (rollup + delete em uma só passada) ------------------
+-- ATENÇÃO: versão atual em landing_palavra_do_mes.sql (guarda os cliques no
+-- "Leia mais" da landing). Se rodar este arquivo de novo, rode aquele depois.
 -- Único job de manutenção: pega tudo > 90d, agrega no daily, e apaga do raw.
 -- Idempotente: ON CONFLICT DO UPDATE; DELETE só remove o que já foi agregado.
 CREATE OR REPLACE FUNCTION public.site_events_retention()

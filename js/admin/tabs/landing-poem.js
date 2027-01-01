@@ -8,7 +8,8 @@
 //   2) POEMA FIXO (poema_*) — override manual: quando ativo, aparece no lugar
 //      da rotação. Serve pra fixar um poema específico numa ocasião.
 // A landing (ymikaeru.github.io/js/landing.js) lê os dois; prioridade:
-//   poema fixo → pool da estação → TODAS_POESIAS hardcoded (fallback).
+//   poema fixo → poema do mês → palavra do mês (aba landing-word.js,
+//   a última escolhida) → pool da estação → TODAS_POESIAS hardcoded (fallback).
 // ============================================================
 import { supabase } from '../../supabase-config.js';
 import { _escapeCmu } from '../shared/helpers.js';
@@ -39,6 +40,7 @@ const _TAB_MARKUP = `
               <div style="margin-bottom:24px;">
                 <h2 style="margin:0 0 4px; font-size:1rem; font-weight:600; color:var(--accent); letter-spacing:1px; text-transform:uppercase;">Poema da landing</h2>
                 <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">O poema em destaque acima do calendário na landing pública (cmu.org.br).</p>
+                <p style="font-size:0.85rem; color:var(--text); margin:8px 0 0;">Enquanto houver uma palavra escolhida na aba <strong>Palavra do mês</strong>, a landing mostra a palavra no lugar da rotação por estação. Um poema fixado aqui (“Poema deste mês” ou “Poema fixo”) passa na frente da palavra.</p>
               </div>
 
               <!-- ── BLOCO 0: poema deste mês (one-shot, reverte sozinho) ── -->

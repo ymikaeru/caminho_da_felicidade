@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const DATA_URL = 'data/poetry/warai_no_izumi.json?v=5';
+  const DATA_URL = 'data/poetry/warai_no_izumi.json?v=6';
   const PAGE_SIZE = 60;
 
   // Romanização + glosa em PT-BR para os 24 títulos temáticos.

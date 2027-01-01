@@ -162,7 +162,7 @@
     if (_activeTheme) base = _byTheme.get(_activeTheme) || [];
     if (_meishuOnly) base = base.filter(p => p.author_penname === MEISHU_PENNAME);
     if (_query) base = base.filter(_matchesQuery);
-    return Order.sort(base);
+    return base;
   }
 
   // Filtro de autor "Por Akegarasu Aho" — renderizado abaixo da busca, separado
@@ -217,8 +217,12 @@
 
     const list = $('#waraiThemeList');
     if (!list) return;
-    const themes = Array.from(_byTheme.entries())
-      .sort((a, b) => b[1].length - a[1].length);
+    const themes = Order.sortSections(Array.from(_byTheme.entries())
+      .sort((a, b) => b[1].length - a[1].length)
+      .map(entry => {
+        const g = _gloss(entry[0]);
+        return { entry, title_pt: g.pt || g.romaji, title_jp: entry[0], title_romaji: g.romaji };
+      })).map(x => x.entry);
 
     const allBtn = `
       <button class="poetry-filter-btn ${_activeTheme === null ? 'is-active' : ''}" data-theme="">
@@ -391,7 +395,7 @@
     let html = '';
 
     // Prefácio: só na visão "todos os temas" e sem busca ativa.
-    if (_showPreface && !_activeTheme && !_query && !_meishuOnly && !Order.isSorted()) {
+    if (_showPreface && !_activeTheme && !_query && !_meishuOnly) {
       html += _renderPreface();
     }
 
@@ -437,10 +441,7 @@
       `;
     }
 
-    const groups = Order.isSorted() ? Order.groups(slice) : [{ poems: slice }];
-    html += groups.map(g =>
-      `${g.letter ? Order.headingHtml(g) : ''}<div class="poetry-list">${g.poems.map(_renderPoem).join('')}</div>`
-    ).join('');
+    html += `<div class="poetry-list">${slice.map(_renderPoem).join('')}</div>`;
 
     // Load more
     if (slice.length < list.length) {
@@ -548,7 +549,8 @@
     if (rand) rand.addEventListener('click', _randomPoem);
     const toggle = $('#waraiSidebarToggle');
     if (toggle) toggle.addEventListener('click', _toggleSidebar);
-    Order.mount($('#waraiList'), () => { _visible = PAGE_SIZE; _render(); });
+    Order.mountSections($('#waraiThemeList'), _renderSidebar,
+      { pt: 'Nº', ja: '句数順', tip: 'Temas com mais versos primeiro' });
     _wireReportButtons();
 
     if (window._poetryHighlights) {

@@ -48,6 +48,15 @@ test('só o Warai no Izumi mostra título no card', () => {
   assert.match(read('js/poetry-warai.js'), /poetry-card__title/);
 });
 
+test('seções: título japonês em japonês, título português em português', () => {
+  for (const name of BOOKS) {
+    for (const s of sections(name)) {
+      assert.doesNotMatch(s.title_jp, /[a-záéíóúãõç]{3}/i, name);
+      assert.doesNotMatch(s.title_pt, /[ぁ-ヿ㐀-鿿]/, name);
+    }
+  }
+});
+
 for (const name of BOOKS) {
   test(`${name}: toda seção tem leitura e nenhuma some ao ordenar`, () => {
     const list = sections(name);

@@ -9,10 +9,11 @@ import Chart from 'chart.js/auto';
 import { supabase, SUPABASE_URL } from '../../supabase-config.js';
 import { fetchAll } from '../fetch-all.js';
 import { _escHtml as esc } from '../shared/helpers.js';
-import * as C from '../guia-comparacao.js?v=4';
+import * as C from '../guia-comparacao.js?v=5';
 
 const ABAS = ['fundamentos', 'pratica', 'critica_farmacologica', 'por_regiao', 'estudo_aprofundado', 'estudo_detalhado'];
 const GUIA_URL = 'https://www.cmu.org.br/guia_do_johrei';
+const REGRA_LIDO = 'Lido é o texto que ficou aberto por pelo menos metade do tempo estimado de leitura (no mínimo 30 segundos), somando as visitas; quem só folheou fica em “abriram”.';
 const MIN_PESSOAS = 10; // abaixo disto um percentual não diz nada
 let _chart = null;
 let _indice = null;
@@ -109,30 +110,31 @@ function quadroRota(visitas, cliques, indice) {
   const r = C.rotaDeEstudo(visitas, cliques.data, indice);
   if (!r.base) return quadro(titulo, vazio('Ninguém clicou na rota ainda.'));
   const l = (nome, id) => linha(nome, nf(r.n[id]), cel(r, id));
-  const pessoas = { base: r.base, n: r.etapas.map(e => e.pessoas) };
+  const leram = { base: r.base, n: r.etapas.map(e => e.leram) };
   const dosQueClicaram = `<small>de ${nf(r.base)} que clicaram na rota</small>`;
   return quadro(titulo, tabela(['O que fizeram', 'Pessoas', dosQueClicaram],
-    [l('Não abriram nenhum texto dela', 'semTexto'), l('Abriram textos, sem passar a uma etapa seguinte', 'ficou'),
-      l('Passaram a uma etapa seguinte', 'avancou'), l('Voltaram a ela em outro dia', 'voltou')]),
-    'As três primeiras linhas somam o total; a última é à parte. Conta a partir da visita do primeiro clique na rota, e vale qualquer texto das etapas, mesmo aberto depois pelo menu, pela busca ou pelo “Próximo artigo”. Cada aparelho conta como uma pessoa. Só do site novo; alcança os últimos 90 dias.')
+    [l('Não abriram nenhum texto dela', 'semTexto'), l('Abriram, mas não leram nenhum', 'soAbriu'),
+      l('Leram textos, sem passar a uma etapa seguinte', 'ficou'), l('Leram e passaram a uma etapa seguinte', 'avancou'),
+      l('Voltaram a ela em outro dia', 'voltou')]),
+    `As quatro primeiras linhas somam o total; a última é à parte. ${REGRA_LIDO} Conta a partir da visita do primeiro clique na rota, e vale qualquer texto das etapas, mesmo aberto depois pelo menu, pela busca ou pelo “Próximo artigo”. Cada aparelho conta como uma pessoa. Só do site novo; alcança os últimos 90 dias.`)
     + quadro('Estudo do Ponto Focal: até onde vão', tabela(
-      ['Etapa', ...(r.temEtapa ? ['Clicaram na etapa'] : []), 'Abriram texto', dosQueClicaram, 'Textos por pessoa', 'Minutos por pessoa', 'Foram adiante'],
-      r.etapas.map((e, i) => linha(`${i + 1}. ${esc(e.nome)}`, ...(r.temEtapa ? [nf(e.clicaram)] : []), nf(e.pessoas), cel(pessoas, i),
-        e.pessoas ? `${nf(e.porPessoa, 1)} <span class="gad-leve">de ${nf(e.textos)}</span>` : '—',
-        e.pessoas ? nf(e.minutos, 1) : '—',
-        e.pessoas && i < r.etapas.length - 1 ? nf(e.seguiram) : '—'))),
-    `“Foram adiante”: depois de um texto da etapa, abriram algum de uma etapa posterior. ${r.temEtapa
+      ['Etapa', ...(r.temEtapa ? ['Clicaram na etapa'] : []), 'Abriram texto', 'Leram texto', dosQueClicaram, 'Textos lidos por pessoa', 'Minutos por pessoa', 'Foram adiante'],
+      r.etapas.map((e, i) => linha(`${i + 1}. ${esc(e.nome)}`, ...(r.temEtapa ? [nf(e.clicaram)] : []), nf(e.abriram), nf(e.leram), cel(leram, i),
+        e.leram ? `${nf(e.porPessoa, 1)} <span class="gad-leve">de ${nf(e.textos)}</span>` : '—',
+        e.leram ? nf(e.minutos, 1) : '—',
+        e.leram && i < r.etapas.length - 1 ? nf(e.seguiram) : '—'))),
+    `A barra, os textos, os minutos e “Foram adiante” contam só quem leu. “Foram adiante”: depois de ler um texto da etapa, leram algum de uma etapa posterior. ${r.temEtapa
       ? '“Clicaram na etapa” começou a ser registrado depois das outras colunas, então pode ser menor do que “Abriram texto”. A etapa 1 já vem aberta na tela; nela só contam os cliques nos textos e em “Todos”.'
       : 'Os cliques em cada etapa ainda não foram registrados.'} Textos com o mesmo título contam como um só.`);
 }
 
 function quadroInteiras(visitas, indice) {
   const ls = C.secoesInteiras(visitas, indice);
-  return quadro('Seções abertas por inteiro', tabela(
-    ['Seção', 'Textos', 'Abriram todos', 'Abriram metade ou mais', 'Abriram algum', 'Quem foi mais longe'],
-    ls.map(s => linha(s.id === 'tudo' ? `<strong>${s.nome}</strong>` : s.nome, nf(s.total), `<strong>${nf(s.inteira)}</strong>`,
-      nf(s.metade), nf(s.pessoas), s.pessoas ? `${nf(s.maior)} <span class="gad-leve">de ${nf(s.total)}</span>` : '—'))),
-    `Número de pessoas, somando todas as visitas de cada uma desde ${data(visitas[0].ms)}, no site antigo e no novo. Mostra os textos abertos, o que não prova que foram lidos. Textos com o mesmo título contam como um só. Cada aparelho conta como uma pessoa: quem lê em dois aparelhos aparece dividido, e pode ter aberto mais do que se vê aqui.`);
+  return quadro('Seções lidas por inteiro', tabela(
+    ['Seção', 'Textos', 'Leram todos', 'Leram metade ou mais', 'Leram algum', 'Quem leu mais', 'Abriram todos', 'Abriram algum'],
+    ls.map(s => linha(s.id === 'tudo' ? `<strong>${s.nome}</strong>` : s.nome, nf(s.total), `<strong>${nf(s.leramTodos)}</strong>`,
+      nf(s.leramMetade), nf(s.leram), s.leram ? `${nf(s.maior)} <span class="gad-leve">de ${nf(s.total)}</span>` : '—', nf(s.abriramTodos), nf(s.abriram)))),
+    `Número de pessoas, somando todas as visitas de cada uma desde ${data(visitas[0].ms)}, no site antigo e no novo. ${REGRA_LIDO} É uma estimativa pelo tempo, não uma prova de leitura. Textos com o mesmo título contam como um só. Cada aparelho conta como uma pessoa: quem lê em dois aparelhos aparece dividido, e pode ter lido mais do que se vê aqui.`);
 }
 
 function quadroFundamentos(visitas, indice) {

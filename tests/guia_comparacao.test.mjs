@@ -121,11 +121,30 @@ test('rota: só quem clicou nela, do primeiro clique em diante', () => {
     { session_id: 'e@1', props: { bloco: 'pontos' } }, clique('sumiu@1')], rotaIdx);
   assert.equal(r.base, 4);
   assert.equal(r.temEtapa, false);
-  assert.deepEqual(r.n, { semTexto: 1, ficou: 2, avancou: 1, voltou: 2 });
-  assert.deepEqual(r.etapas.map(e => e.pessoas), [3, 2, 0, 0, 0, 0, 0]);
+  assert.deepEqual(r.n, { semTexto: 1, soAbriu: 0, ficou: 2, avancou: 1, voltou: 2 });
+  assert.deepEqual(r.etapas.map(e => e.abriram), [3, 2, 0, 0, 0, 0, 0]);
+  assert.deepEqual(r.etapas.map(e => e.leram), [3, 2, 0, 0, 0, 0, 0]);
   assert.deepEqual([r.etapas[0].seguiram, r.etapas[1].seguiram], [1, 0]);
   assert.equal(r.etapas[0].porPessoa, 4 / 3);
   assert.equal(r.etapas[0].minutos, 4 / 3);
+});
+
+test('lido: metade do tempo estimado, com mínimo de 30 segundos', () => {
+  const de = minutos => seg => C.foiLido({ minutos }, seg);
+  assert.deepEqual([de(10)(299), de(10)(300)], [false, true]);
+  assert.deepEqual([de(0.2)(0), de(0.2)(29), de(0.2)(30)], [false, false, true]);
+});
+
+test('rota: folhear não é ler nem avançar', () => {
+  const f = (...ss) => ({ textos: ss.map(([s, seg]) => ({ s, t: seg })) });
+  const vs = prepRota(
+    v('a', 1, f(['forca', 0], ['ordem', 0], ['objetivo', 10])),       // só folheou
+    v('b', 1, f(['forca', 60], ['ordem', 0])),                         // leu a 1, folheou a 2
+    v('c', 1, f(['forca', 20], ['ordem', 60])), v('c', 2, f(['forca', 15]))); // 20 + 15 s = leu a 1, antes da 2
+  const r = C.rotaDeEstudo(vs, [clique('a@1'), clique('b@1'), clique('c@1')], rotaIdx);
+  assert.deepEqual(r.n, { semTexto: 0, soAbriu: 1, ficou: 1, avancou: 1, voltou: 1 });
+  assert.deepEqual(r.etapas.slice(0, 3).map(e => [e.abriram, e.leram, e.seguiram]), [[3, 2, 1], [3, 1, 0], [1, 0, 0]]);
+  assert.equal(r.etapas[0].porPessoa, 1);
 });
 
 test('rota: clique por etapa conta pessoas e ignora quem só recolheu', () => {
@@ -141,11 +160,13 @@ test('seções inteiras: soma as visitas da pessoa, título repetido conta uma v
   const s = C.secoesInteiras(prepRota(v('a', -5, t('forca', 'postura')), v('a', 2, t('ordem', 'objetivo', 'forca')),
     v('b', 1, t('forca', 'titulo-que-nao-existe')), v('c', 1, t('ponto'))), rotaIdx);
   const de = id => { const { nome, ...x } = s.find(l => l.id === id); return x; };
-  assert.deepEqual(de('pratica'), { id: 'pratica', total: 4, pessoas: 2, metade: 1, inteira: 1, maior: 4 });
-  assert.deepEqual(de('estudo_aprofundado'), { id: 'estudo_aprofundado', total: 4, pessoas: 1, metade: 0, inteira: 0, maior: 1 });
-  assert.deepEqual(de('fundamentos'), { id: 'fundamentos', total: 1, pessoas: 0, metade: 0, inteira: 0, maior: 0 });
-  assert.deepEqual(de('tudo'), { id: 'tudo', total: 10, pessoas: 3, metade: 0, inteira: 0, maior: 4 });
+  assert.deepEqual(de('pratica'), { id: 'pratica', total: 4, abriram: 2, abriramTodos: 1, leram: 2, leramMetade: 1, leramTodos: 1, maior: 4 });
+  assert.deepEqual(de('estudo_aprofundado'), { id: 'estudo_aprofundado', total: 4, abriram: 1, abriramTodos: 0, leram: 1, leramMetade: 0, leramTodos: 0, maior: 1 });
+  assert.deepEqual(de('fundamentos'), { id: 'fundamentos', total: 1, abriram: 0, abriramTodos: 0, leram: 0, leramMetade: 0, leramTodos: 0, maior: 0 });
+  assert.deepEqual(de('tudo'), { id: 'tudo', total: 10, abriram: 3, abriramTodos: 0, leram: 3, leramMetade: 0, leramTodos: 0, maior: 4 });
   assert.ok(!s.some(l => l.id === 'mapa'));
+  const folheou = C.secoesInteiras(prepRota(v('z', 1, { textos: ['forca', 'postura', 'ordem', 'objetivo'].map(s => ({ s, t: 0 })) })), rotaIdx).find(l => l.id === 'pratica');
+  assert.deepEqual([folheou.abriramTodos, folheou.leramTodos, folheou.leram, folheou.maior], [1, 0, 0, 0]);
 });
 
 test('reativados: ausentes havia 30 dias que voltaram no site novo', () => {

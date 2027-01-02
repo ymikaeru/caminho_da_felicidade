@@ -27,6 +27,17 @@ export const BLOCOS = {
   historico: 'Histórico',
   estudo: 'Estudo do Ponto Focal',
 };
+// Etapas do "Estudo do Ponto Focal" (js/home.js#STEPS do guia_do_johrei), na
+// mesma ordem. Mudou a rota lá, mude aqui.
+export const ROTA = [
+  { id: 'formas', aba: 'pratica', cat: 1 },
+  { id: 'ordem', aba: 'pratica', cat: 2 },
+  { id: 'objetivo', aba: 'pratica', cat: 0 },
+  { id: 'pontos_vitais', aba: 'estudo_aprofundado', subs: ['fundamentos'] },
+  { id: 'regioes', aba: 'estudo_aprofundado', subs: ['ombros', 'cabeca_cerebro', 'pescoco', 'rins', 'coracao', 'coluna_lombar'] },
+  { id: 'fundamentos', aba: 'fundamentos' },
+  { id: 'purificacoes', aba: 'estudo_aprofundado', subs: ['por_purificacoes'] },
+];
 const DIA = 86400000;
 const SEMANA = 7 * DIA;
 // Aba esquecida aberta não é leitura: limita o tempo de cada visita.
@@ -44,23 +55,41 @@ export function slugDoTitulo(titulo) {
     .replace(/^-+/, '').replace(/-+$/, '');
 }
 
-// Endereço do texto (título atual ou antigo) → { id, titulo, aba, ordem, minutos }.
+const etapaDe = (aba, s, si, ci) => ROTA.findIndex(e => e.aba === aba.id
+  && (e.cat == null || (si === 0 && ci === e.cat)) && (!e.subs || e.subs.includes(s.id)));
+
+// Nome da etapa como a tela Início mostra: o da própria seção nos dados.
+function nomeDaEtapa(e, aba) {
+  if (e.cat != null) return (aba.sub_abas[0]?.categorias?.[e.cat]?.titulo || '').replace(/^[IVX]+\.\s*/, '');
+  if (e.subs) return aba.sub_abas.filter(s => e.subs.includes(s.id)).map(s => s.titulo).join(' · ');
+  return aba.aba || SECOES[aba.id];
+}
+
+// Endereço do texto (título atual ou antigo) → { id, titulo, aba, ordem, minutos,
+// etapa (posição em ROTA ou -1), unico }. Textos com o mesmo título têm o mesmo
+// endereço e não se distinguem no registro: só o primeiro é `unico`, e é ele que
+// conta nos totais de "quantos textos tem".
 export function montarIndice(abas, aliases = {}) {
   const porId = {}, porSlug = {};
   for (const aba of abas) {
     let ordem = 0;
-    for (const s of aba.sub_abas || []) for (const c of s.categorias || []) for (const a of c.artigos || []) {
+    for (const [si, s] of (aba.sub_abas || []).entries()) for (const [ci, c] of (s.categorias || []).entries()) for (const a of c.artigos || []) {
       const titulo = a.title_pt || a.titulo || a.title || a.id;
       const corpo = a.content_pt || a.conteudo || a.content || '';
       const item = { id: a.id, titulo, aba: aba.id, ordem: ordem++,
-        minutos: corpo.split(/\s+/).filter(Boolean).length / 180 };
+        minutos: corpo.split(/\s+/).filter(Boolean).length / 180, etapa: etapaDe(aba, s, si, ci), unico: false };
       if (!porId[a.id]) porId[a.id] = item;
       const slug = slugDoTitulo(titulo);
-      if (slug && !porSlug[slug]) porSlug[slug] = porId[a.id];
+      if (slug && !porSlug[slug]) { porSlug[slug] = porId[a.id]; porId[a.id].unico = true; }
     }
   }
+  const unicos = Object.values(porId).filter(i => i.unico);
+  const rota = ROTA.map((e, i) => {
+    const aba = abas.find(x => x.id === e.aba);
+    return { id: e.id, nome: aba ? nomeDaEtapa(e, aba) : e.id, textos: unicos.filter(t => t.etapa === i).length };
+  });
   for (const [slug, id] of Object.entries(aliases)) if (!porSlug[slug] && porId[id]) porSlug[slug] = porId[id];
-  return { porId, porSlug };
+  return { porId, porSlug, rota };
 }
 
 export function prepararVisitas(linhas, indice) {
@@ -73,7 +102,7 @@ export function prepararVisitas(linhas, indice) {
       textos.set(item.id, o);
     }
     const v = {
-      anon: l.anon_id, ms: new Date(l.inicio).getTime(),
+      sessao: l.session_id, anon: l.anon_id, ms: new Date(l.inicio).getTime(),
       seg: Math.min(Number(l.segundos) || 0, TETO_VISITA_S),
       textos: [...textos.values()], secoes: l.secoes || [], condicoes: l.condicoes || [],
     };
@@ -179,6 +208,74 @@ export function usoDaInicio(entradas, cliques, buscas) {
     nenhum: base.size - visitas(usados),
     busca: { abrir: fase('abrir'), digitar: fase('digitar'), resultado: fase('resultado'), vazia: fase('vazia') },
   };
+}
+
+// Rota de estudo da tela Início ("Estudo do Ponto Focal"). Só quem clicou nela,
+// e só o que abriu da visita desse primeiro clique em diante, por qualquer
+// caminho (rota, menu, busca, "Próximo artigo"). Devolve apenas totais.
+export function rotaDeEstudo(visitas, cliques, indice) {
+  const porSessao = new Map(visitas.map(v => [v.sessao, v]));
+  const gente = new Map(); // anon → { ms da primeira visita com clique, etapas clicadas }
+  let temEtapa = false;
+  for (const { session_id, props } of cliques) {
+    const v = porSessao.get(session_id);
+    if (!v || props.bloco !== 'estudo') continue;
+    const p = gente.get(v.anon) || { ms: v.ms, clicou: new Set(), seq: [], textos: new Map(), voltou: false };
+    p.ms = Math.min(p.ms, v.ms);
+    if (props.etapa) {
+      temEtapa = true;
+      if (props.abriu !== false) p.clicou.add(props.etapa); // recolher a etapa não conta
+    }
+    gente.set(v.anon, p);
+  }
+  for (const v of visitas) {
+    const p = gente.get(v.anon);
+    if (!p || v.ms < p.ms) continue;
+    for (const { item, seg } of v.textos) {
+      if (!(item.etapa >= 0)) continue;
+      p.seq.push(item.etapa);
+      p.textos.set(item, (p.textos.get(item) || 0) + Math.min(seg, TETO_VISITA_S));
+      if (diaBrasilia(v.ms) > diaBrasilia(p.ms)) p.voltou = true;
+    }
+  }
+  const todos = [...gente.values()];
+  // Seguiu adiante: depois de um texto da etapa, abriu um de etapa posterior.
+  const seguiu = (p, i) => p.seq.includes(i) && p.seq.slice(p.seq.indexOf(i) + 1).some(j => j > i);
+  const avancou = todos.filter(p => p.seq.some(i => seguiu(p, i))).length;
+  const semTexto = todos.filter(p => !p.seq.length).length;
+  return {
+    base: todos.length, temEtapa,
+    n: { semTexto, ficou: todos.length - semTexto - avancou, avancou, voltou: todos.filter(p => p.voltou).length },
+    etapas: indice.rota.map((e, i) => {
+      const com = todos.filter(p => p.seq.includes(i));
+      const lidos = com.map(p => [...p.textos].filter(([item]) => item.etapa === i));
+      return { ...e, clicaram: todos.filter(p => p.clicou.has(e.id)).length, pessoas: com.length,
+        porPessoa: media(lidos.map(l => l.length)),
+        minutos: media(lidos.map(l => l.reduce((s, [, seg]) => s + seg, 0))) / 60,
+        seguiram: com.filter(p => seguiu(p, i)).length };
+    }),
+  };
+}
+
+// Quantas pessoas abriram cada seção inteira, e o Guia inteiro, somando todas as
+// visitas guardadas (site antigo e novo). Abrir não prova leitura.
+export function secoesInteiras(visitas, indice) {
+  const unicos = Object.values(indice.porId).filter(i => i.unico);
+  const abertos = new Map(); // anon → textos diferentes que abriu
+  for (const v of visitas) for (const { item } of v.textos) {
+    if (!item.unico) continue;
+    (abertos.get(v.anon) || abertos.set(v.anon, new Set()).get(v.anon)).add(item);
+  }
+  const conta = (id, nome, pertence) => {
+    const total = unicos.filter(pertence).length;
+    const ns = [...abertos.values()].map(s => [...s].filter(pertence).length).filter(Boolean);
+    return { id, nome, total, pessoas: ns.length, metade: ns.filter(n => n * 2 >= total).length,
+      inteira: ns.filter(n => n === total).length, maior: Math.max(0, ...ns) };
+  };
+  return [
+    ...Object.entries(SECOES).map(([id, nome]) => conta(id, nome, i => i.aba === id)).filter(s => s.total),
+    conta('tudo', 'O Guia inteiro', () => true),
+  ];
 }
 
 // Das visitas que abriram algum texto de Fundamentos, quantas abriram cada um.

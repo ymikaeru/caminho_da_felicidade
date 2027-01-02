@@ -10,7 +10,7 @@ const C = await import('data:text/javascript,' + encodeURIComponent(fonte));
 const DIA = 86400000, L = C.LANCAMENTO_MS;
 const aba = (id, ...titulos) => ({ id, sub_abas: [{ categorias: [{ artigos: titulos.map((t, i) => ({ id: `${id}_${i + 1}`, titulo: t, conteudo: 'a '.repeat(360) })) }] }] });
 const indice = C.montarIndice([aba('fundamentos', 'O que é a Doença', 'A Verdade', 'O Princípio'), aba('pratica', '1. A Força')], { 'titulo-antigo': 'fundamentos_2' });
-const v = (anon, dias, o = {}) => ({ anon_id: anon, inicio: new Date(L + dias * DIA).toISOString(), segundos: 0, textos: [], secoes: [], condicoes: [], orientacoes: false, ...o });
+const v = (anon, dias, o = {}) => ({ session_id: `${anon}@${dias}`, anon_id: anon, inicio: new Date(L + dias * DIA).toISOString(), segundos: 0, textos: [], secoes: [], condicoes: [], orientacoes: false, ...o });
 const t = (...ss) => ({ textos: ss.map(s => ({ s, t: 60 })) });
 const prep = (...ls) => C.prepararVisitas(ls, indice);
 
@@ -84,6 +84,68 @@ test('uso da Início: por visita, só sobre visitas que registram cliques', () =
   assert.equal(u.base, 3);
   assert.deepEqual([u.blocos.pontos, u.blocos.estudo, u.blocos.frase, u.nenhum], [2, 1, 0, 1]);
   assert.deepEqual(u.busca, { abrir: 2, digitar: 0, resultado: 0, vazia: 1 });
+});
+
+// Dados com a forma da rota: 3 categorias em Prática, subabas em Pontos Vitais.
+const art = (id, titulo) => ({ id, titulo, conteudo: 'a '.repeat(180) });
+const rotaIdx = C.montarIndice([
+  { id: 'fundamentos', aba: 'Fundamentos', sub_abas: [{ id: 'f', categorias: [{ artigos: [art('f1', 'Doença')] }] }] },
+  { id: 'pratica', aba: 'Prática', sub_abas: [{ id: 'p', categorias: [
+    { titulo: 'I. O Objetivo', artigos: [art('p1', 'Objetivo')] },
+    { titulo: 'II. Formas', artigos: [art('p2', 'Força'), art('p3', 'Postura')] },
+    { titulo: 'III. Ordem', artigos: [art('p4', 'Ordem')] }] }] },
+  { id: 'por_regiao', aba: 'Por Região', sub_abas: [{ id: 'x', categorias: [{ artigos: [art('r1', 'Asma')] }] }] },
+  { id: 'estudo_aprofundado', aba: 'Estudo', sub_abas: [
+    { id: 'fundamentos', titulo: 'Base', categorias: [{ artigos: [art('e1', 'Ponto'), art('e2', 'Ponto')] }] },
+    { id: 'ombros', titulo: 'Ombros', categorias: [{ artigos: [art('e3', 'Ombro')] }] },
+    { id: 'rins', titulo: 'Rins', categorias: [{ artigos: [art('e4', 'Rim')] }] },
+    { id: 'por_purificacoes', titulo: 'Purificações', categorias: [{ artigos: [art('e5', 'Febre')] }] }] },
+]);
+const prepRota = (...ls) => C.prepararVisitas(ls, rotaIdx);
+const clique = (sessao, etapa, o = {}) => ({ session_id: sessao, props: { label: 'home', bloco: 'estudo', acao: 'item', ...(etapa ? { etapa } : {}), ...o } });
+
+test('rota: etapas na ordem da tela, com nome e total dos dados', () => {
+  assert.deepEqual(rotaIdx.rota.map(e => e.nome), ['Formas', 'Ordem', 'O Objetivo', 'Base', 'Ombros · Rins', 'Fundamentos', 'Purificações']);
+  assert.deepEqual(rotaIdx.rota.map(e => e.textos), [2, 1, 1, 1, 2, 1, 1]); // 'Ponto' repetido conta uma vez
+  assert.equal(rotaIdx.porId.r1.etapa, -1);
+});
+
+test('rota: só quem clicou nela, do primeiro clique em diante', () => {
+  const vs = prepRota(
+    v('a', 1, t('forca', 'postura')), v('a', 2, t('ordem')),      // avançou e voltou
+    v('b', 1, t('ordem')), v('b', 2), v('b', 3, t('forca')),       // clicou no dia 2: o texto do dia 1 não conta
+    v('c', 1, t('ordem', 'forca')),                                // só para trás: não avançou
+    v('d', 1, t('asma')),                                          // clicou, mas o texto é de fora da rota
+    v('e', 1, t('forca', 'ordem')));                               // nunca clicou na rota
+  const r = C.rotaDeEstudo(vs, [clique('a@1'), clique('b@2'), clique('c@1'), clique('d@1'), clique('d@1'),
+    { session_id: 'e@1', props: { bloco: 'pontos' } }, clique('sumiu@1')], rotaIdx);
+  assert.equal(r.base, 4);
+  assert.equal(r.temEtapa, false);
+  assert.deepEqual(r.n, { semTexto: 1, ficou: 2, avancou: 1, voltou: 2 });
+  assert.deepEqual(r.etapas.map(e => e.pessoas), [3, 2, 0, 0, 0, 0, 0]);
+  assert.deepEqual([r.etapas[0].seguiram, r.etapas[1].seguiram], [1, 0]);
+  assert.equal(r.etapas[0].porPessoa, 4 / 3);
+  assert.equal(r.etapas[0].minutos, 4 / 3);
+});
+
+test('rota: clique por etapa conta pessoas e ignora quem só recolheu', () => {
+  const vs = prepRota(v('a', 1), v('b', 1));
+  const r = C.rotaDeEstudo(vs, [clique('a@1', 'ordem', { acao: 'step', abriu: true }), clique('a@1', 'ordem'),
+    clique('b@1', 'formas', { acao: 'step', abriu: false })], rotaIdx);
+  assert.equal(r.temEtapa, true);
+  assert.deepEqual(r.etapas.map(e => e.clicaram), [0, 1, 0, 0, 0, 0, 0]);
+  assert.equal(r.base, 2);
+});
+
+test('seções inteiras: soma as visitas da pessoa, título repetido conta uma vez', () => {
+  const s = C.secoesInteiras(prepRota(v('a', -5, t('forca', 'postura')), v('a', 2, t('ordem', 'objetivo', 'forca')),
+    v('b', 1, t('forca', 'titulo-que-nao-existe')), v('c', 1, t('ponto'))), rotaIdx);
+  const de = id => { const { nome, ...x } = s.find(l => l.id === id); return x; };
+  assert.deepEqual(de('pratica'), { id: 'pratica', total: 4, pessoas: 2, metade: 1, inteira: 1, maior: 4 });
+  assert.deepEqual(de('estudo_aprofundado'), { id: 'estudo_aprofundado', total: 4, pessoas: 1, metade: 0, inteira: 0, maior: 1 });
+  assert.deepEqual(de('fundamentos'), { id: 'fundamentos', total: 1, pessoas: 0, metade: 0, inteira: 0, maior: 0 });
+  assert.deepEqual(de('tudo'), { id: 'tudo', total: 10, pessoas: 3, metade: 0, inteira: 0, maior: 4 });
+  assert.ok(!s.some(l => l.id === 'mapa'));
 });
 
 test('reativados: ausentes havia 30 dias que voltaram no site novo', () => {

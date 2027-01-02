@@ -9,7 +9,7 @@ import Chart from 'chart.js/auto';
 import { supabase, SUPABASE_URL } from '../../supabase-config.js';
 import { fetchAll } from '../fetch-all.js';
 import { _escHtml as esc } from '../shared/helpers.js';
-import * as C from '../guia-comparacao.js?v=3';
+import * as C from '../guia-comparacao.js?v=4';
 
 const ABAS = ['fundamentos', 'pratica', 'critica_farmacologica', 'por_regiao', 'estudo_aprofundado', 'estudo_detalhado'];
 const GUIA_URL = 'https://www.cmu.org.br/guia_do_johrei';
@@ -103,6 +103,38 @@ function quadroInicio(eventos) {
       'O que a pessoa digita não é guardado.');
 }
 
+function quadroRota(visitas, cliques, indice) {
+  const titulo = 'Estudo do Ponto Focal: quem segue a rota';
+  if (cliques.error) return quadro(titulo, vazio(`Não foi possível ler os cliques: ${esc(cliques.error.message)}`));
+  const r = C.rotaDeEstudo(visitas, cliques.data, indice);
+  if (!r.base) return quadro(titulo, vazio('Ninguém clicou na rota ainda.'));
+  const l = (nome, id) => linha(nome, nf(r.n[id]), cel(r, id));
+  const pessoas = { base: r.base, n: r.etapas.map(e => e.pessoas) };
+  const dosQueClicaram = `<small>de ${nf(r.base)} que clicaram na rota</small>`;
+  return quadro(titulo, tabela(['O que fizeram', 'Pessoas', dosQueClicaram],
+    [l('Não abriram nenhum texto dela', 'semTexto'), l('Abriram textos, sem passar a uma etapa seguinte', 'ficou'),
+      l('Passaram a uma etapa seguinte', 'avancou'), l('Voltaram a ela em outro dia', 'voltou')]),
+    'As três primeiras linhas somam o total; a última é à parte. Conta a partir da visita do primeiro clique na rota, e vale qualquer texto das etapas, mesmo aberto depois pelo menu, pela busca ou pelo “Próximo artigo”. Cada aparelho conta como uma pessoa. Só do site novo; alcança os últimos 90 dias.')
+    + quadro('Estudo do Ponto Focal: até onde vão', tabela(
+      ['Etapa', ...(r.temEtapa ? ['Clicaram na etapa'] : []), 'Abriram texto', dosQueClicaram, 'Textos por pessoa', 'Minutos por pessoa', 'Foram adiante'],
+      r.etapas.map((e, i) => linha(`${i + 1}. ${esc(e.nome)}`, ...(r.temEtapa ? [nf(e.clicaram)] : []), nf(e.pessoas), cel(pessoas, i),
+        e.pessoas ? `${nf(e.porPessoa, 1)} <span class="gad-leve">de ${nf(e.textos)}</span>` : '—',
+        e.pessoas ? nf(e.minutos, 1) : '—',
+        e.pessoas && i < r.etapas.length - 1 ? nf(e.seguiram) : '—'))),
+    `“Foram adiante”: depois de um texto da etapa, abriram algum de uma etapa posterior. ${r.temEtapa
+      ? '“Clicaram na etapa” começou a ser registrado depois das outras colunas, então pode ser menor do que “Abriram texto”. A etapa 1 já vem aberta na tela; nela só contam os cliques nos textos e em “Todos”.'
+      : 'Os cliques em cada etapa ainda não foram registrados.'} Textos com o mesmo título contam como um só.`);
+}
+
+function quadroInteiras(visitas, indice) {
+  const ls = C.secoesInteiras(visitas, indice);
+  return quadro('Seções abertas por inteiro', tabela(
+    ['Seção', 'Textos', 'Abriram todos', 'Abriram metade ou mais', 'Abriram algum', 'Quem foi mais longe'],
+    ls.map(s => linha(s.id === 'tudo' ? `<strong>${s.nome}</strong>` : s.nome, nf(s.total), `<strong>${nf(s.inteira)}</strong>`,
+      nf(s.metade), nf(s.pessoas), s.pessoas ? `${nf(s.maior)} <span class="gad-leve">de ${nf(s.total)}</span>` : '—'))),
+    `Número de pessoas, somando todas as visitas de cada uma desde ${data(visitas[0].ms)}, no site antigo e no novo. Mostra os textos abertos, o que não prova que foram lidos. Textos com o mesmo título contam como um só. Cada aparelho conta como uma pessoa: quem lê em dois aparelhos aparece dividido, e pode ter aberto mais do que se vê aqui.`);
+}
+
 function quadroFundamentos(visitas, indice) {
   const f = C.percursoFundamentos(visitas, indice);
   return quadro('Fundamentos: até onde vão', tabela(
@@ -178,7 +210,7 @@ async function loadGuiaAntesDepois() {
     }, null);
     const [res, indice, ...uso] = await Promise.all([
       fetchAll(() => supabase.from('guia_visitas')
-        .select('anon_id,inicio,segundos,textos,secoes,condicoes,orientacoes')
+        .select('session_id,anon_id,inicio,segundos,textos,secoes,condicoes,orientacoes')
         .order('inicio').order('session_id'), null),
       carregarIndice(),
       eventos('section', { tab: 'home', cliques: 1 }), eventos('cta', { label: 'home' }), eventos('search'),
@@ -198,7 +230,7 @@ async function loadGuiaAntesDepois() {
     const s = C.semanas(visitas, agora);
     dash.innerHTML = quadroGeral(s)
       + '<div class="jr-chart-wrap"><h3>Pessoas por semana</h3><canvas id="gad-chart"></canvas></div>'
-      + quadroInicio(uso) + quadroSecoes(visitas) + quadroFundamentos(visitas, indice) + quadroRetorno(visitas, agora) + quadroUltimo(visitas, agora) + quadroTextos(visitas);
+      + quadroInicio(uso) + quadroRota(visitas, uso[1], indice) + quadroSecoes(visitas) + quadroInteiras(visitas, indice) + quadroFundamentos(visitas, indice) + quadroRetorno(visitas, agora) + quadroUltimo(visitas, agora) + quadroTextos(visitas);
     desenharGrafico(s);
   } catch (e) {
     console.error('[guia-antes-depois]', e);

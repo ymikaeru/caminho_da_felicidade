@@ -160,6 +160,49 @@ export function resumo(blocos) {
   };
 }
 
+// "O site novo ajudou?": pessoas em períodos de 14 dias, antes e depois do
+// lançamento, sem quem veio só pelas Orientações. O site antigo variava muito de um
+// período para outro, então só é mudança o que sai dessa faixa: melhorou se a média
+// do site novo passa do melhor período antigo, piorou se fica abaixo do pior. Com
+// menos de MIN_PERIODOS completos no site novo, ainda é cedo.
+const PERIODO = 14 * DIA;
+export const MIN_PERIODOS = 4;
+export const INDICADORES = {
+  visitaram: 'Visitaram o Guia',
+  leram: 'Leram algum texto',
+  voltaram: 'Entraram em 2 dias ou mais',
+  leram5: 'Leram 5 textos ou mais',
+  leram10: 'Leram 10 textos ou mais',
+};
+export function siteAjudou(visitas, agora) {
+  const periodo = ini => {
+    const gente = new Map(); // anon → dias em que entrou e segundos em cada texto
+    for (const v of visitas) {
+      if (v.soOrientacao || v.ms < ini || v.ms >= ini + PERIODO) continue;
+      const p = gente.get(v.anon) || gente.set(v.anon, { dias: new Set(), textos: new Map() }).get(v.anon);
+      p.dias.add(diaBrasilia(v.ms));
+      for (const { item, seg } of v.textos) p.textos.set(item, (p.textos.get(item) || 0) + Math.min(seg, TETO_VISITA_S));
+    }
+    const ps = [...gente.values()];
+    const lidos = ps.map(p => [...p.textos].filter(([item, seg]) => foiLido(item, seg)).length);
+    const com = n => lidos.filter(l => l >= n).length;
+    return { visitaram: ps.length, leram: com(1), voltaram: ps.filter(p => p.dias.size > 1).length, leram5: com(5), leram10: com(10) };
+  };
+  const antes = [], depois = [];
+  if (visitas.length) for (let i = LANCAMENTO_MS - PERIODO; i >= visitas[0].ms; i -= PERIODO) antes.push(periodo(i));
+  for (let i = LANCAMENTO_MS; i + PERIODO <= agora; i += PERIODO) depois.push(periodo(i));
+  const cedo = depois.length < MIN_PERIODOS;
+  return {
+    antes: antes.length, depois: depois.length, cedo, respostaEm: LANCAMENTO_MS + MIN_PERIODOS * PERIODO,
+    linhas: Object.keys(INDICADORES).map(id => {
+      const a = antes.map(p => p[id]), l = { id, antes: media(a), min: Math.min(...a), max: Math.max(...a), depois: media(depois.map(p => p[id])) };
+      l.lado = l.depois > l.antes * 1.1 ? 'acima' : l.depois < l.antes * 0.9 ? 'abaixo' : 'na';
+      l.resposta = cedo || !a.length ? 'cedo' : l.depois > l.max ? 'melhorou' : l.depois < l.min ? 'piorou' : 'igual';
+      return l;
+    }),
+  };
+}
+
 // O que a pessoa fez na primeira visita.
 export function grupoDaVisita(v) {
   if (v.soOrientacao) return 'orientacao';

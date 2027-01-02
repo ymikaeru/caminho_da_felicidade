@@ -9,7 +9,7 @@ import Chart from 'chart.js/auto';
 import { supabase, SUPABASE_URL } from '../../supabase-config.js';
 import { fetchAll } from '../fetch-all.js';
 import { _escHtml as esc } from '../shared/helpers.js';
-import * as C from '../guia-comparacao.js?v=5';
+import * as C from '../guia-comparacao.js?v=6';
 
 const ABAS = ['fundamentos', 'pratica', 'critica_farmacologica', 'por_regiao', 'estudo_aprofundado', 'estudo_detalhado'];
 const GUIA_URL = 'https://www.cmu.org.br/guia_do_johrei';
@@ -49,6 +49,30 @@ function variacao(a, d) {
 }
 const taxa = g => g.n < MIN_PESSOAS ? `<span class="gad-leve">poucos dados (${g.n})</span>`
   : `${Math.round(g.voltou / g.n * 100)}% <span class="gad-leve">de ${nf(g.n)}</span>`;
+
+function quadroAjudou(visitas, agora) {
+  const r = C.siteAjudou(visitas, agora);
+  if (!r.antes || !r.depois) return '';
+  const curto = { visitaram: 'quantos visitam', leram: 'quantos leem', voltaram: 'quantos voltam', leram5: 'quantos leem 5 textos', leram10: 'quantos leem 10 textos' };
+  const nomes = resp => r.linhas.filter(l => l.resposta === resp).map(l => curto[l.id]).join(', ');
+  const parte = (rotulo, resp) => nomes(resp) ? `<strong>${rotulo}:</strong> ${nomes(resp)}. ` : '';
+  const frase = r.cedo
+    ? `<strong>Ainda é cedo para responder.</strong> O site novo completou ${r.depois} de ${C.MIN_PERIODOS} períodos de 14 dias. A resposta sai em ${data(r.respostaEm)}.`
+    : parte('Melhorou', 'melhorou') + parte('Piorou', 'piorou') + parte('Sem mudança clara', 'igual');
+  const lado = { acima: 'Acima da média', abaixo: 'Abaixo da média', na: 'Na média' };
+  const quebra = html => `<span style="white-space:normal;">${html}</span>`; // no celular a coluna é estreita
+  const resposta = l => ({
+    cedo: `<span class="gad-leve">${lado[l.lado]}</span>`,
+    melhorou: '<strong class="gad-mais">Melhorou</strong>',
+    piorou: '<strong class="gad-menos">Piorou</strong>',
+    igual: '<span class="gad-leve">Sem mudança clara</span>',
+  })[l.resposta];
+  const periodos = n => `<small>${n === 1 ? '1 período' : `média de ${n} períodos`}</small>`;
+  return quadro('O site novo ajudou?', `<p style="margin:0 0 14px; line-height:1.5;">${frase}</p>` + tabela(
+    ['Pessoas em 14 dias', `Antes<br>${periodos(r.antes)}`, `Depois<br>${periodos(r.depois)}`, r.cedo ? 'Por enquanto' : 'Resposta'],
+    r.linhas.map(l => linha(C.INDICADORES[l.id], quebra(`${nf(l.antes)} <small class="gad-leve" style="white-space:nowrap;">de ${nf(l.min)} a ${nf(l.max)}</small>`), nf(l.depois), quebra(resposta(l))))),
+    `O site antigo já variava de um período para outro; ao lado da média está o pior e o melhor. “Melhorou” só aparece quando a média do site novo passa do melhor período antigo, e “Piorou” quando fica abaixo do pior: no meio, pode ser só o sobe e desce de sempre. Não conta quem veio só pelas Orientações. Lido é o texto que ficou aberto por pelo menos metade do tempo estimado de leitura (no mínimo 30 segundos). O primeiro período do site novo pegou Natal e Ano-Novo.`);
+}
 
 function quadroGeral(s) {
   const a = C.resumo(s.antes), d = C.resumo(s.depois);
@@ -230,7 +254,7 @@ async function loadGuiaAntesDepois() {
     if (!visitas.length) { dash.innerHTML = vazio('Ainda não há visitas guardadas.'); if (status) status.textContent = ''; return; }
     if (status) status.textContent = `Site novo no ar desde ${data(C.LANCAMENTO_MS)}. Visitas guardadas desde ${data(visitas[0].ms)}.${at.error ? ' As de hoje podem faltar.' : ''}`;
     const s = C.semanas(visitas, agora);
-    dash.innerHTML = quadroGeral(s)
+    dash.innerHTML = quadroAjudou(visitas, agora) + quadroGeral(s)
       + '<div class="jr-chart-wrap"><h3>Pessoas por semana</h3><canvas id="gad-chart"></canvas></div>'
       + quadroInicio(uso) + quadroRota(visitas, uso[1], indice) + quadroSecoes(visitas) + quadroInteiras(visitas, indice) + quadroFundamentos(visitas, indice) + quadroRetorno(visitas, agora) + quadroUltimo(visitas, agora) + quadroTextos(visitas);
     desenharGrafico(s);

@@ -9,7 +9,8 @@
 // (ymikaeru.github.io); esta aba carrega aquele arquivo.
 //
 // Cliques no "Leia mais": a landing grava cada um em site_events com o rótulo
-// 'leia-mais 2027-01 sunao' (mês mostrado e palavra). Aqui só se soma.
+// 'leia-mais 2027-01 sunao' (mês mostrado e palavra) e o anon_id do navegador.
+// Aqui se somam os cliques e se contam os anon_id diferentes ("Pessoas").
 // ============================================================
 import { supabase } from '../../supabase-config.js';
 import { fetchAll } from '../fetch-all.js';
@@ -20,7 +21,7 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
 let _meses = {};         // { '2027-01': 'sunao' } — as escolhas salvas
-let _cliques = null;     // { '2027-01 sunao': 12 } (null = não deu para ler)
+let _cliques = null;     // { '2027-01 sunao': { total: 12, pessoas: Set } } (null = não deu para ler)
 let _escolhida = null;   // id da palavra aberta
 let _arquivo = null;     // promessa do palavras-data.js (carrega uma vez só)
 let _salvando = false;
@@ -44,9 +45,9 @@ const _TAB_MARKUP = `
     .pm-cliques table { width:100%; max-width:460px; border-collapse:collapse; font-size:.9rem; }
     .pm-cliques td { padding:7px 0; border-top:1px solid var(--border); color:var(--text); }
     .pm-cliques td:first-child { color:var(--text-muted); }
-    .pm-cliques th { padding:0 0 6px; font-size:.78rem; font-weight:400; text-align:left; color:var(--text-muted); }
-    .pm-cliques th:last-child { text-align:right; }
-    .pm-cliques td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+    .pm-cliques th { padding:0 0 6px; vertical-align:bottom; font-size:.78rem; font-weight:400; text-align:left; color:var(--text-muted); }
+    .pm-cliques :is(th, td):nth-child(n+3) { padding-left:16px; text-align:right; font-variant-numeric:tabular-nums; }
+    .pm-cliques table + p { margin-top:12px; }
     .pm-quadro { border:1px solid var(--border); border-radius:10px; padding:24px 26px; background:var(--surface, #fff); }
     .pm-corpo { display:grid; grid-template-columns:2fr 3fr; gap:26px; }
     .pm-cabeca, .pm-verbete { display:flex; flex-direction:column; gap:14px; }
@@ -303,20 +304,22 @@ async function avisarPoemaFixado() {
 
 async function lerCliques() {
   const { data, error } = await fetchAll(() => supabase.from('site_events')
-    .select('created_at, rotulo:props->>label')
+    .select('created_at, anon_id, rotulo:props->>label')
     .eq('site', 'landing').eq('event_type', 'cta').like('props->>label', 'leia-mais %'));
   _cliques = null;
   if (error) return;
   _cliques = {};
-  data.forEach(({ rotulo }) => {
+  data.forEach(({ rotulo, anon_id }) => {
     const chave = rotulo.slice('leia-mais '.length); // '2027-01 sunao'
-    _cliques[chave] = (_cliques[chave] || 0) + 1;
+    const c = _cliques[chave] ||= { total: 0, pessoas: new Set() };
+    c.total++;
+    c.pessoas.add(anon_id);
   });
 }
 
 // Mês a mês, do mais novo para o mais antigo: a palavra que esteve no ar (ou vai
-// entrar) e os cliques no "Leia mais". Palavra trocada no meio do mês continua na
-// lista se alguém clicou nela.
+// entrar), os cliques no "Leia mais" e quantas pessoas clicaram. Palavra trocada
+// no meio do mês continua na lista se alguém clicou nela.
 function desenharEscolhidas() {
   const chaves = new Set(Object.entries(_meses).map(([mes, id]) => `${mes} ${id}`));
   Object.keys(_cliques || {}).forEach(c => chaves.add(c));
@@ -329,11 +332,15 @@ function desenharEscolhidas() {
     const [mes, id] = chave.split(' ');
     const p = _palavra(id);
     if (!p) return '';
-    const n = !_cliques ? '?' : _cliques[chave] ? _cliques[chave].toLocaleString('pt-BR') : p.sentidos ? '0' : 'não tem';
-    return `<tr><td>${_nomeDoMes(mes)}</td><td lang="ja-Latn">${_escapeCmu(_nome(id))}</td><td>${n}</td></tr>`;
+    const c = _cliques?.[chave];
+    const n = !_cliques ? '<td>?</td><td>?</td>'
+      : c ? `<td>${c.total.toLocaleString('pt-BR')}</td><td>${c.pessoas.size.toLocaleString('pt-BR')}</td>`
+      : p.sentidos ? '<td>0</td><td>0</td>' : '<td>não tem</td><td>–</td>';
+    return `<tr><td>${_nomeDoMes(mes)}</td><td lang="ja-Latn">${_escapeCmu(_nome(id))}</td>${n}</tr>`;
   }).join('');
   document.getElementById('pm-cliques').innerHTML = `<h3>Mês a mês</h3>
-    ${linhas ? `<table><thead><tr><th>Mês</th><th>Palavra</th><th>Cliques no “Leia mais”</th></tr></thead><tbody>${linhas}</tbody></table>`
+    ${linhas ? `<table><thead><tr><th>Mês</th><th>Palavra</th><th>Cliques no “Leia mais”</th><th>Pessoas</th></tr></thead><tbody>${linhas}</tbody></table>
+      <p>Pessoas é um número aproximado: quem abre no celular e no computador conta como duas.</p>`
       : '<p>Nenhuma ainda. A landing mostra o poema.</p>'}
     ${_cliques ? '' : '<p>Não consegui ler os cliques. Clique em Atualizar para tentar de novo.</p>'}`;
 }

@@ -169,6 +169,27 @@ test('seções inteiras: soma as visitas da pessoa, título repetido conta uma v
   assert.deepEqual([folheou.abriramTodos, folheou.leramTodos, folheou.leram, folheou.maior], [1, 0, 0, 0]);
 });
 
+test('o site novo ajudou? períodos de 14 dias, faixa do site antigo e resposta', () => {
+  const ler = { textos: [{ s: 'forca', t: 60 }] };
+  // Antes: 2 períodos, com 1 e 3 leitores. Depois: k leitores em cada um dos 4 períodos.
+  const base = [v('p', -28), v('a', -20, ler), v('b', -5, ler), v('c', -5, ler), v('d', -4, ler), v('o', -4, { orientacoes: true })];
+  const com = (k, n = 4) => C.siteAjudou(prepRota(...base, ...Array.from({ length: n }, (_, q) =>
+    Array.from({ length: k }, (_, i) => v(`n${i}`, q * 14 + 1, ler))).flat()), L + n * 14 * DIA);
+  const leram = r => r.linhas.find(l => l.id === 'leram');
+  const cedo = com(4, 3);
+  assert.deepEqual([cedo.antes, cedo.depois, cedo.cedo, cedo.respostaEm], [2, 3, true, L + 56 * DIA]);
+  const { id, ...l } = leram(cedo);
+  assert.deepEqual(l, { antes: 2, min: 1, max: 3, depois: 4, lado: 'acima', resposta: 'cedo' });
+  assert.deepEqual([4, 3, 1, 0].map(k => leram(com(k)).resposta), ['melhorou', 'igual', 'igual', 'piorou']);
+  assert.equal(cedo.linhas.find(x => x.id === 'visitaram').max, 3); // quem veio só pelas Orientações não conta
+});
+
+test('o site novo ajudou? voltar em outro dia e ler 5 somam as visitas do período', () => {
+  const r = C.siteAjudou(prepRota(v('z', -14), v('a', 1, t('forca', 'postura', 'ordem')), v('a', 2, t('objetivo', 'ombro')), v('b', 1), v('b', 1.01),
+    v('c', 13, t('forca', 'postura', 'ordem')), v('c', 15, t('objetivo', 'ombro'))), L + 14 * DIA);
+  assert.deepEqual(r.linhas.map(l => [l.id, l.depois]), [['visitaram', 3], ['leram', 2], ['voltaram', 1], ['leram5', 1], ['leram10', 0]]);
+});
+
 test('reativados: ausentes havia 30 dias que voltaram no site novo', () => {
   assert.equal(C.reativados(prep(v('a', -40), v('a', 1), v('b', -5), v('b', 1), v('c', 2))), 1);
 });

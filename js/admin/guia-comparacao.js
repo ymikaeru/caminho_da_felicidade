@@ -42,6 +42,11 @@ const DIA = 86400000;
 const SEMANA = 7 * DIA;
 // Aba esquecida aberta não é leitura: limita o tempo de cada visita.
 const TETO_VISITA_S = 3600;
+// Lido = aberto por pelo menos metade do tempo estimado de leitura. O registro é
+// feito a cada 30 segundos: menos que isso não deixa marca, e é o mínimo aceito.
+// Folhear (abrir um texto atrás do outro) fica de fora.
+const LIDO_MIN_S = 30;
+export const foiLido = (item, seg) => seg >= Math.max(LIDO_MIN_S, item.minutos * 60 / 2);
 // Quem aparece nos primeiros 30 dias do registro pode já ser visitante antigo.
 const CARENCIA_MS = 30 * DIA;
 
@@ -212,7 +217,8 @@ export function usoDaInicio(entradas, cliques, buscas) {
 
 // Rota de estudo da tela Início ("Estudo do Ponto Focal"). Só quem clicou nela,
 // e só o que abriu da visita desse primeiro clique em diante, por qualquer
-// caminho (rota, menu, busca, "Próximo artigo"). Devolve apenas totais.
+// caminho (rota, menu, busca, "Próximo artigo"). O tempo de cada texto soma
+// todas essas visitas; avançar de etapa exige ter lido. Devolve apenas totais.
 export function rotaDeEstudo(visitas, cliques, indice) {
   const porSessao = new Map(visitas.map(v => [v.sessao, v]));
   const gente = new Map(); // anon → { ms da primeira visita com clique, etapas clicadas }
@@ -233,44 +239,50 @@ export function rotaDeEstudo(visitas, cliques, indice) {
     if (!p || v.ms < p.ms) continue;
     for (const { item, seg } of v.textos) {
       if (!(item.etapa >= 0)) continue;
-      p.seq.push(item.etapa);
+      p.seq.push(item);
       p.textos.set(item, (p.textos.get(item) || 0) + Math.min(seg, TETO_VISITA_S));
       if (diaBrasilia(v.ms) > diaBrasilia(p.ms)) p.voltou = true;
     }
   }
   const todos = [...gente.values()];
-  // Seguiu adiante: depois de um texto da etapa, abriu um de etapa posterior.
-  const seguiu = (p, i) => p.seq.includes(i) && p.seq.slice(p.seq.indexOf(i) + 1).some(j => j > i);
-  const avancou = todos.filter(p => p.seq.some(i => seguiu(p, i))).length;
+  for (const p of todos) p.lidas = p.seq.filter(item => foiLido(item, p.textos.get(item))).map(item => item.etapa);
+  // Seguiu adiante: depois de um texto lido da etapa, leu um de etapa posterior.
+  const seguiu = (p, i) => p.lidas.includes(i) && p.lidas.slice(p.lidas.indexOf(i) + 1).some(j => j > i);
+  const avancou = todos.filter(p => p.lidas.some(i => seguiu(p, i))).length;
   const semTexto = todos.filter(p => !p.seq.length).length;
+  const soAbriu = todos.filter(p => p.seq.length && !p.lidas.length).length;
   return {
     base: todos.length, temEtapa,
-    n: { semTexto, ficou: todos.length - semTexto - avancou, avancou, voltou: todos.filter(p => p.voltou).length },
+    n: { semTexto, soAbriu, ficou: todos.length - semTexto - soAbriu - avancou, avancou, voltou: todos.filter(p => p.voltou).length },
     etapas: indice.rota.map((e, i) => {
-      const com = todos.filter(p => p.seq.includes(i));
-      const lidos = com.map(p => [...p.textos].filter(([item]) => item.etapa === i));
-      return { ...e, clicaram: todos.filter(p => p.clicou.has(e.id)).length, pessoas: com.length,
+      const leram = todos.filter(p => p.lidas.includes(i));
+      const lidos = leram.map(p => [...p.textos].filter(([item, seg]) => item.etapa === i && foiLido(item, seg)));
+      return { ...e, clicaram: todos.filter(p => p.clicou.has(e.id)).length,
+        abriram: todos.filter(p => p.seq.some(item => item.etapa === i)).length, leram: leram.length,
         porPessoa: media(lidos.map(l => l.length)),
         minutos: media(lidos.map(l => l.reduce((s, [, seg]) => s + seg, 0))) / 60,
-        seguiram: com.filter(p => seguiu(p, i)).length };
+        seguiram: leram.filter(p => seguiu(p, i)).length };
     }),
   };
 }
 
-// Quantas pessoas abriram cada seção inteira, e o Guia inteiro, somando todas as
-// visitas guardadas (site antigo e novo). Abrir não prova leitura.
+// Quantas pessoas abriram e quantas leram (foiLido) cada seção inteira, e o Guia
+// inteiro, somando todas as visitas guardadas (site antigo e novo).
 export function secoesInteiras(visitas, indice) {
   const unicos = Object.values(indice.porId).filter(i => i.unico);
-  const abertos = new Map(); // anon → textos diferentes que abriu
-  for (const v of visitas) for (const { item } of v.textos) {
+  const abertos = new Map(); // anon → texto → segundos, em todas as visitas
+  for (const v of visitas) for (const { item, seg } of v.textos) {
     if (!item.unico) continue;
-    (abertos.get(v.anon) || abertos.set(v.anon, new Set()).get(v.anon)).add(item);
+    const m = abertos.get(v.anon) || abertos.set(v.anon, new Map()).get(v.anon);
+    m.set(item, (m.get(item) || 0) + Math.min(seg, TETO_VISITA_S));
   }
   const conta = (id, nome, pertence) => {
     const total = unicos.filter(pertence).length;
-    const ns = [...abertos.values()].map(s => [...s].filter(pertence).length).filter(Boolean);
-    return { id, nome, total, pessoas: ns.length, metade: ns.filter(n => n * 2 >= total).length,
-      inteira: ns.filter(n => n === total).length, maior: Math.max(0, ...ns) };
+    const quantos = teste => [...abertos.values()].map(m => [...m].filter(([i, seg]) => pertence(i) && teste(i, seg)).length).filter(Boolean);
+    const abriu = quantos(() => true), leu = quantos(foiLido);
+    return { id, nome, total, abriram: abriu.length, abriramTodos: abriu.filter(n => n === total).length,
+      leram: leu.length, leramMetade: leu.filter(n => n * 2 >= total).length,
+      leramTodos: leu.filter(n => n === total).length, maior: Math.max(0, ...leu) };
   };
   return [
     ...Object.entries(SECOES).map(([id, nome]) => conta(id, nome, i => i.aba === id)).filter(s => s.total),

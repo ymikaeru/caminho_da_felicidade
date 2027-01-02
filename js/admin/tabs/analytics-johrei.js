@@ -7,7 +7,7 @@ import Chart from 'chart.js/auto';
 import { supabase } from '../../supabase-config.js';
 import { fetchAll } from '../fetch-all.js';
 import { _escHtml } from '../shared/helpers.js';
-import { LANCAMENTO_MS, SECOES } from '../guia-comparacao.js?v=3';
+import { LANCAMENTO_MS, SECOES } from '../guia-comparacao.js?v=4';
 
 let _jrChart = null;
 
